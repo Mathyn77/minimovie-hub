@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniMovie Hub — Studio Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#09090b',
+              900: '#111116',
+              850: '#15151c',
+              800: '#18181f',
+              700: '#23232d',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .studio-grid {
+      background-image: radial-gradient(rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian-950 text-zinc-100 font-sans selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-obsidian-900 border border-white/10 shadow-2xl p-6 space-y-4">
+      <div class="flex items-start gap-3">
+        <div id="confirm-icon-wrap" class="shrink-0 w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="confirm-title" class="text-base font-semibold text-white">Confirm Action</h3>
+          <p id="confirm-message" class="mt-1 text-sm text-zinc-400 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 transition">
+          Cancel
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SECTION 1: GITHUB CONNECTION SCREEN                       -->
+  <!-- ========================================================= -->
+  <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 studio-grid relative overflow-hidden">
+    <div class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[540px] h-[540px] rounded-full bg-indigo-600/15 blur-3xl"></div>
+
+    <div class="relative w-full max-w-md rounded-3xl bg-obsidian-900/95 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+      <div class="flex items-center gap-3.5 mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">MiniMovie Hub</h1>
+          <p class="text-xs text-zinc-400">Automated Story &amp; Video Studio</p>
+        </div>
+      </div>
+
+      <p class="text-sm text-zinc-400 mb-6 leading-relaxed">
+        Connect your GitHub repository to manage pending video approvals, cast characters, story queues, and daily automation schedules.
+      </p>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label for="gh-username" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">GitHub Username</label>
+          <input
+            id="gh-username"
+            type="text"
+            autocomplete="username"
+            required
+            placeholder="e.g. octocat"
+            class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <div>
+          <label for="gh-repo" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Repository Name</label>
+          <input
+            id="gh-repo"
+            type="text"
+            required
+            value="minimovie-hub"
+            placeholder="minimovie-hub"
+            class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <div>
+          <label for="gh-token" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">GitHub Personal Access Token</label>
+          <div class="relative">
+            <input
+              id="gh-token"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="ghp_... or github_pat_..."
+              class="w-full rounded-xl bg-obsidian-950 border border-white/10 pl-3.5 pr-11 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
+            />
+            <button
+              id="toggle-token-btn"
+              type="button"
+              aria-label="Show or hide token"
+              class="absolute inset-y-0 right-0 px-3 flex items-center text-zinc-500 hover:text-zinc-200 transition"
+            >
+              <svg id="eye-icon-show" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <svg id="eye-icon-hide" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+              </svg>
+            </button>
+          </div>
+          <p class="mt-2 text-[11px] text-zinc-500 leading-relaxed">
+            Requires <code class="text-zinc-300 bg-white/5 px-1 py-0.5 rounded">repo</code> and <code class="text-zinc-300 bg-white/5 px-1 py-0.5 rounded">workflow</code> scopes (or fine-grained Contents + Actions write access). Saved locally in your browser.
+          </p>
+        </div>
+
+        <div id="auth-error-box" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-300"></div>
+
+        <button
+          id="connect-btn"
+          type="submit"
+          class="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-lg shadow-indigo-600/25 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition"
+        >
+          <span>Connect Dashboard</span>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- MAIN AUTHENTICATED DASHBOARD                              -->
+  <!-- ========================================================= -->
+  <div id="dashboard-screen" class="hidden min-h-screen flex flex-col">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-40 bg-obsidian-950/85 backdrop-blur-xl border-b border-white/10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-sm sm:text-base font-bold text-white truncate">MiniMovie Hub</span>
+              <span id="header-repo-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/5 border border-white/10 text-zinc-300 truncate max-w-[220px]"></span>
+            </div>
+            <p id="header-sync-status" class="text-[11px] text-zinc-500 truncate">Ready</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="sync-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition disabled:opacity-50"
+          >
+            <svg id="sync-icon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span class="hidden xs:inline sm:inline">Sync</span>
+          </button>
+
+          <button
+            id="logout-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 transition"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+            </svg>
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Jump Nav Pills -->
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <a id="nav-pill-pending" href="#pending-section" class="hidden shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
+          Pending Approval
+        </a>
+        <a href="#builder-section" class="shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
+          New Story &amp; Cast
+        </a>
+        <a href="#queue-series-section" class="shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
+          7-Day Series &amp; Queue
+        </a>
+        <a href="#settings-section" class="shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
+          Schedule &amp; Settings
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+      <!-- ========================================================= -->
+      <!-- SECTION 2: PENDING APPROVAL CARD (TOP BANNER)             -->
+      <!-- ========================================================= -->
+      <section id="pending-section" class="hidden scroll-mt-28">
+        <div class="rounded-3xl bg-gradient-to-br from-amber-500/10 via-obsidian-900 to-indigo-500/10 border border-amber-500/30 shadow-2xl overflow-hidden">
+          <div class="px-5 sm:px-7 py-4 border-b border-amber-500/20 flex flex-wrap items-center justify-between gap-3 bg-amber-500/5">
+            <div class="flex items-center gap-2.5">
+              <span class="relative flex h-2.5 w-2.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
+              </span>
+              <h2 class="text-base sm:text-lg font-bold text-white">Pending Video Approval</h2>
+            </div>
+            <span id="pending-status-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/30">
+              Action Required — Pending Approval
+            </span>
+          </div>
+
+          <div class="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Video Preview -->
+            <div class="lg:col-span-5 space-y-2.5">
+              <div class="rounded-2xl overflow-hidden bg-black border border-white/10 aspect-video flex items-center justify-center relative">
+                <video
+                  id="pending-video-player"
+                  controls
+                  playsinline
+                  preload="metadata"
+                  class="w-full h-full object-contain"
+                ></video>
+                <div id="pending-video-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-obsidian-950/90">
+                  <svg class="w-9 h-9 text-zinc-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+                  </svg>
+                  <p id="pending-video-fallback-text" class="text-xs text-zinc-400">Preview unavailable for this file path.</p>
+                </div>
+              </div>
+              <p id="pending-video-meta" class="text-[11px] text-zinc-400 truncate"></p>
+            </div>
+
+            <!-- Editable Metadata & Approval Actions -->
+            <div class="lg:col-span-7 space-y-4">
+              <div>
+                <label for="pending-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Video Title</label>
+                <input
+                  id="pending-title"
+                  type="text"
+                  placeholder="Enter video title..."
+                  class="w-full rounded-xl bg-obsidian-950/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:border-amber-500 transition"
+                />
+              </div>
+
+              <div>
+                <label for="pending-description" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Description &amp; Tags</label>
+                <textarea
+                  id="pending-description"
+                  rows="4"
+                  placeholder="Enter video description..."
+                  class="w-full rounded-xl bg-obsidian-950/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:border-amber-500 transition resize-y"
+                ></textarea>
+              </div>
+
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                <button
+                  id="approve-video-btn"
+                  type="button"
+                  class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/20 disabled:opacity-50 flex items-center justify-center gap-2 transition"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  <span>Save Edits &amp; Approve Upload</span>
+                </button>
+
+                <button
+                  id="reject-video-btn"
+                  type="button"
+                  class="py-2.5 px-4 rounded-xl text-sm font-semibold text-rose-200 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/35 disabled:opacity-50 flex items-center justify-center gap-2 transition"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                  </svg>
+                  <span>Reject &amp; Regenerate</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 3: ADD NEW STORY & CHARACTER BUILDER              -->
+      <!-- ========================================================= -->
+      <section id="builder-section" class="scroll-mt-28 rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl overflow-hidden">
+        <div class="px-5 sm:px-7 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Add New Story &amp; Character Builder</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Queue a new 7-part mini-movie story with compressed character reference portraits.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+            stories.json + assets/characters/
+          </span>
+        </div>
+
+        <form id="story-form" class="p-5 sm:p-7 space-y-6">
+          <div class="grid grid-cols-1 gap-5">
+            <div>
+              <label for="story-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Series Title</label>
+              <input
+                id="story-title"
+                type="text"
+                required
+                placeholder="e.g. Shadows Over Male' Harbor"
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
+              />
+            </div>
+
+            <div>
+              <label for="story-plot" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Story Plot / Script Notes</label>
+              <textarea
+                id="story-plot"
+                rows="4"
+                required
+                placeholder="Outline the 7-day arc, key twists, tone, visual setting, and pacing notes..."
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition resize-y"
+              ></textarea>
+            </div>
+
+            <label class="flex items-start sm:items-center gap-3 p-3.5 rounded-2xl bg-obsidian-950/70 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition">
+              <input
+                id="story-require-approval"
+                type="checkbox"
+                class="mt-0.5 sm:mt-0 w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500 focus:ring-indigo-500/50"
+              />
+              <div>
+                <span class="block text-sm font-medium text-white">Require Approval Before Upload</span>
+                <span class="block text-xs text-zinc-400">Hold generated episodes in Pending Approval when Global Approval Mode is "Only Marked Stories".</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Dynamic Character Section -->
+          <div class="pt-2 border-t border-white/10 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Characters &amp; Cast</h3>
+                <p class="text-xs text-zinc-400">Photos are resized to max 800px width (JPEG 0.8) in your browser before upload.</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <select
+                  id="import-cast-select"
+                  class="rounded-xl bg-obsidian-950 border border-white/10 px-3 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition min-w-[200px]"
+                >
+                  <option value="">Import from Cast Library...</option>
+                </select>
+
+                <button
+                  id="add-character-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  </svg>
+                  <span>+ Add Character</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="characters-empty-hint" class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/40 p-6 text-center text-xs text-zinc-500">
+              No characters added yet. Click <span class="text-indigo-300 font-medium">+ Add Character</span> or import a saved member from your Cast Library.
+            </div>
+
+            <div id="characters-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Submit Row -->
+          <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <p id="story-submit-status" class="text-xs text-zinc-400"></p>
+            <button
+              id="save-story-btn"
+              type="submit"
+              class="py-2.5 px-6 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-lg shadow-indigo-600/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+              </svg>
+              <span>Save Story &amp; Upload Assets</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 4: STORY QUEUE & ACTIVE 7-DAY SERIES MANAGER      -->
+      <!-- ========================================================= -->
+      <section id="queue-series-section" class="scroll-mt-28 space-y-6">
+        <!-- Active 7-Day Series Manager -->
+        <div class="rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl overflow-hidden">
+          <div class="px-5 sm:px-7 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Active 7-Day Series</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Live episode progress tracked in <code class="text-zinc-300">current_series.json</code>.</p>
+            </div>
+
+            <button
+              id="reset-series-btn"
+              type="button"
+              disabled
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span>Reset Series</span>
+            </button>
+          </div>
+
+          <div id="active-series-body" class="p-5 sm:p-7"></div>
+        </div>
+
+        <!-- Queued Stories -->
+        <div class="rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl overflow-hidden">
+          <div class="px-5 sm:px-7 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <h2 class="text-base sm:text-lg font-bold text-white">Story Queue</h2>
+              <span id="queue-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-zinc-200">0</span>
+            </div>
+            <p class="text-xs text-zinc-400">Reorder upcoming series or remove entries from <code class="text-zinc-300">stories.json</code>.</p>
+          </div>
+
+          <div id="story-queue-list" class="divide-y divide-white/10"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 5: SCHEDULE & SETTINGS                            -->
+      <!-- ========================================================= -->
+      <section id="settings-section" class="scroll-mt-28 rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl overflow-hidden">
+        <div class="px-5 sm:px-7 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Schedule &amp; Settings</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Configure daily upload timing, approval rules, and manual generation runs.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 text-zinc-300 border border-white/10">
+            config.json &amp; daily_video.yml
+          </span>
+        </div>
+
+        <div class="p-5 sm:p-7 space-y-6">
+          <!-- Upload Time (MVT) -->
+          <div class="space-y-2">
+            <label for="setting-upload-hour" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Daily Upload Time — Maldives Time (MVT, UTC+5)
+            </label>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <select
+                id="setting-upload-hour"
+                class="sm:w-72 rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
+              ></select>
+
+              <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-obsidian-950 border border-white/10 text-xs text-zinc-300">
+                <span class="text-zinc-500">GitHub Cron (UTC):</span>
+                <code id="cron-preview-badge" class="font-mono font-semibold text-indigo-300">0 14 * * *</code>
+              </div>
+            </div>
+          </div>
+
+          <!-- Global Approval Mode -->
+          <div class="space-y-2.5">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">Global Approval Mode</span>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label class="relative flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+                <input type="radio" name="approval-mode" value="require_all" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600 focus:ring-indigo-500/50" />
+                <div>
+                  <span class="block text-sm font-semibold text-white">Require Approval for All</span>
+                  <span class="block text-xs text-zinc-400 mt-0.5">Hold every video in Pending Approval before publishing.</span>
+                </div>
+              </label>
+
+              <label class="relative flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+                <input type="radio" name="approval-mode" value="per_story" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600 focus:ring-indigo-500/50" />
+                <div>
+                  <span class="block text-sm font-semibold text-white">Only Marked Stories</span>
+                  <span class="block text-xs text-zinc-400 mt-0.5">Approve only stories with "Require Approval" checked.</span>
+                </div>
+              </label>
+
+              <label class="relative flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+                <input type="radio" name="approval-mode" value="auto_all" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600 focus:ring-indigo-500/50" />
+                <div>
+                  <span class="block text-sm font-semibold text-white">Auto-Publish All</span>
+                  <span class="block text-xs text-zinc-400 mt-0.5">Immediately publish generated videos without manual review.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <button
+              id="save-settings-btn"
+              type="button"
+              class="py-2.5 px-5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 disabled:opacity-50 flex items-center justify-center gap-2 transition"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+              <span>Save Settings</span>
+            </button>
+
+            <button
+              id="generate-now-btn"
+              type="button"
+              class="py-2.5 px-5 rounded-xl text-sm font-semibold text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 disabled:opacity-50 flex items-center justify-center gap-2 transition"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+              </svg>
+              <span>Generate Video Now</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-xs text-zinc-600">
+      MiniMovie Hub Dashboard &middot; Powered by GitHub REST API
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'minimovie_hub_gh_auth';
+      const VOICE_STYLES = ['Male Deep', 'Male Young', 'Female Warm', 'Female Dramatic', 'Narrator'];
+
+      const state = {
+        auth: {
+          username: '',
+          repo: 'minimovie-hub',
+          token: '',
+          defaultBranch: 'main',
+        },
+        data: {
+          stories: [],
+          castLibrary: [],
+          currentSeries: {},
+          pendingVideo: {},
+          config: {
+            approval_mode: 'per_story',
+            upload_hour_mvt: 19,
+          },
+        },
+        shas: {},
+        imageCache: new Map(),
+        builderCharacters: [],
+        isMutating: false,
+      };
+
+      // =========================================================
+      // PURE HELPERS
+      // =========================================================
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function base64ToUtf8(b64) {
+        const cleaned = (b64 || '').replace(/\s+/g, '');
+        const binary = atob(cleaned);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder().decode(bytes);
+      }
+
+      function sanitizeCharacterName(name) {
+        return (
+          String(name || '')
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '') || 'character'
+        );
+      }
+
+      function mvtHourToUtcCron(mvtHour) {
+        const hourNum = Number(mvtHour);
+        const normalized = ((Number.isFinite(hourNum) ? hourNum : 19) % 24 + 24) % 24;
+        const utcHour = (normalized - 5 + 24) % 24;
+        return { utcHour, cron: `0 ${utcHour} * * *` };
+      }
+
+      function replaceWorkflowCron(yamlContent, newCron) {
+        const cronRegex = /^([ \t]*-[ \t]*cron:[ \t]*['"]?)([^'"\r\n]+)(['"]?.*)$/m;
+        if (!cronRegex.test(yamlContent)) {
+          return { updated: false, content: yamlContent };
+        }
+        return {
+          updated: true,
+          content: yamlContent.replace(cronRegex, `$1${newCron}$3`),
+        };
+      }
+
+      function formatHour12(hour24) {
+        const h = ((Number(hour24) % 24) + 24) % 24;
+        const suffix = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${h12}:00 ${suffix}`;
+      }
+
+      function getDeletableStoryImagePaths(storyToDelete, remainingStories, castLibrary) {
+        const protectedPaths = new Set();
+        for (const member of castLibrary || []) {
+          if (member && member.image_path) {
+            protectedPaths.add(member.image_path);
+          }
+        }
+        for (const story of remainingStories || []) {
+          for (const char of story?.characters || []) {
+            if (char && char.image_path) {
+              protectedPaths.add(char.image_path);
+            }
+          }
+        }
+        const pathsToDelete = [];
+        const seen = new Set();
+        for (const char of storyToDelete?.characters || []) {
+          const p = char?.image_path;
+          if (p && p.startsWith('assets/characters/') && !protectedPaths.has(p) && !seen.has(p)) {
+            seen.add(p);
+            pathsToDelete.push(p);
+          }
+        }
+        return pathsToDelete;
+      }
+
+      function resolvePendingVideoUrl(pending) {
+        const raw = pending?.video_url || pending?.url || pending?.video_path || '';
+        if (!raw) return '';
+        if (/^https?:\/\//i.test(raw)) return raw;
+        const cleanPath = raw.replace(/^\/+/, '');
+        const { username, repo, defaultBranch } = state.auth;
+        return `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repo)}/${encodeURIComponent(defaultBranch || 'main')}/${cleanPath
+          .split('/')
+          .map(encodeURIComponent)
+          .join('/')}`;
+      }
+
+      function hasPendingVideo(pending) {
+        if (!pending || typeof pending !== 'object' || Array.isArray(pending)) return false;
+        if (Object.keys(pending).length === 0) return false;
+        return Boolean(pending.video_url || pending.url || pending.video_path || pending.title);
+      }
+
+      function encodeRepoPath(path) {
+        return String(path)
+          .replace(/^\/+/, '')
+          .split('/')
+          .map((seg) => encodeURIComponent(seg))
+          .join('/');
+      }
+
+      // =========================================================
+      // IMAGE COMPRESSION (<canvas>, max 800px width, JPEG 0.8)
+      // =========================================================
+      function compressImageToJpeg(file, maxWidth = 800, quality = 0.8) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Failed to read selected image file.'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Selected file is not a valid image.'));
+            img.onload = () => {
+              let targetW = img.naturalWidth || img.width;
+              let targetH = img.naturalHeight || img.height;
+              if (!targetW || !targetH) {
+                reject(new Error('Could not determine image dimensions.'));
+                return;
+              }
+              if (targetW > maxWidth) {
+                targetH = Math.round((targetH * maxWidth) / targetW);
+                targetW = maxWidth;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = targetW;
+              canvas.height = targetH;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#18181b';
+              ctx.fillRect(0, 0, targetW, targetH);
+              ctx.drawImage(img, 0, 0, targetW, targetH);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              const base64 = dataUrl.split(',')[1] || '';
+              resolve({ dataUrl, base64 });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // =========================================================
+      // GITHUB REST API LAYER
+      // =========================================================
+      const GitHubAPI = {
+        baseUrl() {
+          return `https://api.github.com/repos/${encodeURIComponent(state.auth.username)}/${encodeURIComponent(state.auth.repo)}`;
+        },
+
+        headers(tokenOverride) {
+          return {
+            Authorization: `Bearer ${tokenOverride || state.auth.token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+          };
+        },
+
+        async verifyRepo(username, repo, token) {
+          const url = `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repo)}`;
+          const res = await fetch(url, {
+            method: 'GET',
+            headers: this.headers(token),
+            cache: 'no-store',
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            if (res.status === 401) throw new Error('Invalid or expired GitHub Personal Access Token.');
+            if (res.status === 404) throw new Error(`Repository "${username}/${repo}" not found or inaccessible with this token.`);
+            throw new Error(errBody.message || `GitHub API error (${res.status})`);
+          }
+          return res.json();
+        },
+
+        async getFile(path) {
+          const url = `${this.baseUrl()}/contents/${encodeRepoPath(path)}?ref=${encodeURIComponent(state.auth.defaultBranch)}`;
+          const res = await fetch(url, {
+            method: 'GET',
+            headers: this.headers(),
+            cache: 'no-store',
+          });
+          if (res.status === 404) {
+            state.shas[path] = null;
+            return { exists: false, content: null, rawBase64: null, sha: null };
+          }
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.message || `Failed to read ${path} (${res.status})`);
+          }
+          const json = await res.json();
+          state.shas[path] = json.sha;
+          return {
+            exists: true,
+            content: json.content ? base64ToUtf8(json.content) : '',
+            rawBase64: (json.content || '').replace(/\s+/g, ''),
+            sha: json.sha,
+          };
+        },
+
+        async getJsonFile(path, fallback) {
+          const file = await this.getFile(path);
+          if (!file.exists || !file.content || !file.content.trim()) {
+            return structuredClone(fallback);
+          }
+          try {
+            return JSON.parse(file.content);
+          } catch (err) {
+            showToast(`Warning: ${path} contained invalid JSON. Using fallback.`, 'warning');
+            return structuredClone(fallback);
+          }
+        },
+
+        async putRawFile(path, base64Content, message, shaOverride, allowConflictRetry = false) {
+          const url = `${this.baseUrl()}/contents/${encodeRepoPath(path)}`;
+          const attempt = async (shaToUse) => {
+            const payload = {
+              message,
+              content: base64Content,
+              branch: state.auth.defaultBranch,
+            };
+            if (shaToUse) {
+              payload.sha = shaToUse;
+            }
+            const res = await fetch(url, {
+              method: 'PUT',
+              headers: {
+                ...this.headers(),
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(payload),
+              cache: 'no-store',
+            });
+            return res;
+          };
+
+          let sha = shaOverride !== undefined ? shaOverride : state.shas[path];
+          let res = await attempt(sha);
+
+          if (res.status === 409 && allowConflictRetry) {
+            const latest = await this.getFile(path);
+            sha = latest.sha;
+            res = await attempt(sha);
+          }
+
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            const err = new Error(errBody.message || `Failed to write ${path} (${res.status})`);
+            err.status = res.status;
+            throw err;
+          }
+          const json = await res.json();
+          if (json?.content?.sha) {
+            state.shas[path] = json.content.sha;
+          }
+          return json;
+        },
+
+        async putJsonFile(path, dataObj, message) {
+          const text = JSON.stringify(dataObj, null, 2) + '\n';
+          const b64 = utf8ToBase64(text);
+          return this.putRawFile(path, b64, message, undefined, true);
+        },
+
+        async deleteFile(path, message) {
+          const existing = await this.getFile(path);
+          if (!existing.exists || !existing.sha) {
+            return { deleted: false, reason: 'not_found' };
+          }
+          const url = `${this.baseUrl()}/contents/${encodeRepoPath(path)}`;
+          const res = await fetch(url, {
+            method: 'DELETE',
+            headers: {
+              ...this.headers(),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              message,
+              sha: existing.sha,
+              branch: state.auth.defaultBranch,
+            }),
+            cache: 'no-store',
+          });
+          if (res.status === 404) {
+            state.shas[path] = null;
+            return { deleted: false, reason: 'not_found' };
+          }
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.message || `Failed to delete ${path} (${res.status})`);
+          }
+          state.shas[path] = null;
+          return { deleted: true };
+        },
+
+        async triggerWorkflow(workflowFileName) {
+          const url = `${this.baseUrl()}/actions/workflows/${encodeURIComponent(workflowFileName)}/dispatches`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              ...this.headers(),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              ref: state.auth.defaultBranch,
+            }),
+            cache: 'no-store',
+          });
+          if (res.status === 204 || res.ok) {
+            return { ok: true, status: res.status };
+          }
+          const errBody = await res.json().catch(() => ({}));
+          if (res.status === 404) {
+            return { ok: false, status: 404, message: `Workflow .github/workflows/${workflowFileName} was not found.` };
+          }
+          if (res.status === 403) {
+            return { ok: false, status: 403, message: 'Permission denied. Ensure your token includes the "workflow" scope (or Actions write access).' };
+          }
+          return { ok: false, status: res.status, message: errBody.message || `Workflow dispatch failed (${res.status})` };
+        },
+
+        async fetchImageDataUrl(path) {
+          if (!path) return '';
+          if (state.imageCache.has(path)) {
+            return state.imageCache.get(path);
+          }
+          if (/^(https?:|data:)/i.test(path)) {
+            state.imageCache.set(path, path);
+            return path;
+          }
+          try {
+            const file = await this.getFile(path);
+            if (!file.exists || !file.rawBase64) return '';
+            const ext = path.split('.').pop()?.toLowerCase();
+            const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+            const dataUrl = `data:${mime};base64,${file.rawBase64}`;
+            state.imageCache.set(path, dataUrl);
+            return dataUrl;
+          } catch {
+            return '';
+          }
+        },
+      };
+
+      // =========================================================
+      // UI FEEDBACK: TOASTS, CONFIRM MODAL, MUTATION LOCK
+      // =========================================================
+      function showToast(message, type = 'info', durationMs = 4500) {
+        const container = document.getElementById('toast-container');
+        const styles = {
+          info: 'bg-obsidian-900 border-indigo-500/40 text-zinc-100',
+          success: 'bg-obsidian-900 border-emerald-500/40 text-emerald-100',
+          warning: 'bg-obsidian-900 border-amber-500/40 text-amber-100',
+          error: 'bg-obsidian-900 border-rose-500/40 text-rose-100',
+        };
+        const dotColors = {
+          info: 'bg-indigo-400',
+          success: 'bg-emerald-400',
+          warning: 'bg-amber-400',
+          error: 'bg-rose-400',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur-xl flex items-start gap-3 transition-all duration-200 ${styles[type] || styles.info}`;
+        toast.innerHTML = `
+          <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${dotColors[type] || dotColors.info}"></span>
+          <div class="text-xs sm:text-sm leading-relaxed flex-1">${message}</div>
+          <button type="button" class="text-zinc-500 hover:text-zinc-200 text-xs shrink-0 px-1">&times;</button>
+        `;
+        const closeBtn = toast.querySelector('button');
+        const removeToast = () => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 180);
+        };
+        closeBtn.addEventListener('click', removeToast);
+        container.appendChild(toast);
+        if (durationMs > 0) {
+          setTimeout(removeToast, durationMs);
+        }
+      }
+
+      function showConfirmModal({ title, message, confirmText = 'Confirm', confirmTone = 'rose' }) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('confirm-modal');
+          const titleEl = document.getElementById('confirm-title');
+          const msgEl = document.getElementById('confirm-message');
+          const okBtn = document.getElementById('confirm-ok-btn');
+          const cancelBtn = document.getElementById('confirm-cancel-btn');
+          const iconWrap = document.getElementById('confirm-icon-wrap');
+
+          titleEl.textContent = title;
+          msgEl.textContent = message;
+          okBtn.textContent = confirmText;
+
+          if (confirmTone === 'amber') {
+            okBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow-lg shadow-amber-600/20 transition';
+            iconWrap.className = 'shrink-0 w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400';
+          } else {
+            okBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 transition';
+            iconWrap.className = 'shrink-0 w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400';
+          }
+
+          const cleanup = (result) => {
+            modal.classList.add('hidden');
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            modal.removeEventListener('click', onBackdrop);
+            resolve(result);
+          };
+
+          const onOk = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+          const onBackdrop = (e) => {
+            if (e.target === modal) cleanup(false);
+          };
+
+          okBtn.addEventListener('click', onOk);
+          cancelBtn.addEventListener('click', onCancel);
+          modal.addEventListener('click', onBackdrop);
+          modal.classList.remove('hidden');
+        });
+      }
+
+      async function withMutationLock(statusText, fn) {
+        if (state.isMutating) {
+          showToast('Another GitHub update is currently in progress. Please wait.', 'warning');
+          return;
+        }
+        state.isMutating = true;
+        const statusEl = document.getElementById('header-sync-status');
+        const syncBtn = document.getElementById('sync-btn');
+        if (statusText) statusEl.textContent = statusText;
+        syncBtn.disabled = true;
+        try {
+          return await fn();
+        } finally {
+          state.isMutating = false;
+          syncBtn.disabled = false;
+          statusEl.textContent = `Synced (${state.auth.defaultBranch})`;
+        }
+      }
+
+      // =========================================================
+      // DATA LOADING & RENDERING
+      // =========================================================
+      async function loadAllDashboardData() {
+        const syncIcon = document.getElementById('sync-icon');
+        const statusEl = document.getElementById('header-sync-status');
+        syncIcon.classList.add('animate-spin');
+        statusEl.textContent = 'Syncing with GitHub...';
+
+        try {
+          const [stories, castLibrary, currentSeries, pendingVideo, config] = await Promise.all([
+            GitHubAPI.getJsonFile('stories.json', []),
+            GitHubAPI.getJsonFile('cast_library.json', []),
+            GitHubAPI.getJsonFile('current_series.json', {}),
+            GitHubAPI.getJsonFile('pending_video.json', {}),
+            GitHubAPI.getJsonFile('config.json', { approval_mode: 'per_story', upload_hour_mvt: 19 }),
+          ]);
+
+          state.data.stories = Array.isArray(stories) ? stories : [];
+          state.data.castLibrary = Array.isArray(castLibrary) ? castLibrary : [];
+          state.data.currentSeries = currentSeries && typeof currentSeries === 'object' ? currentSeries : {};
+          state.data.pendingVideo = pendingVideo && typeof pendingVideo === 'object' ? pendingVideo : {};
+          state.data.config = {
+            approval_mode: config?.approval_mode || 'per_story',
+            upload_hour_mvt: Number.isFinite(Number(config?.upload_hour_mvt)) ? Number(config.upload_hour_mvt) : 19,
+          };
+
+          renderAllSections();
+          statusEl.textContent = `Synced (${state.auth.defaultBranch})`;
+        } finally {
+          syncIcon.classList.remove('animate-spin');
+        }
+      }
+
+      function renderAllSections() {
+        renderPendingApproval();
+        renderCastLibraryDropdown();
+        renderCharacterBuilderList();
+        renderActiveSeries();
+        renderStoryQueue();
+        renderSettings();
+      }
+
+      // ---------------------------------------------------------
+      // SECTION 2 RENDER: PENDING APPROVAL CARD
+      // ---------------------------------------------------------
+      function renderPendingApproval() {
+        const section = document.getElementById('pending-section');
+        const navPill = document.getElementById('nav-pill-pending');
+        const pending = state.data.pendingVideo;
+
+        if (!hasPendingVideo(pending)) {
+          section.classList.add('hidden');
+          navPill.classList.add('hidden');
+          const player = document.getElementById('pending-video-player');
+          player.removeAttribute('src');
+          player.load();
+          return;
+        }
+
+        section.classList.remove('hidden');
+        navPill.classList.remove('hidden');
+
+        const statusPill = document.getElementById('pending-status-pill');
+        if (pending.approved === true) {
+          statusPill.textContent = 'Approved — Publishing';
+          statusPill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-500/30';
+        } else {
+          statusPill.textContent = 'Action Required — Pending Approval';
+          statusPill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/30';
+        }
+
+        document.getElementById('pending-title').value = pending.title || '';
+        document.getElementById('pending-description').value = pending.description || '';
+
+        const player = document.getElementById('pending-video-player');
+        const fallback = document.getElementById('pending-video-fallback');
+        const fallbackText = document.getElementById('pending-video-fallback-text');
+        const metaEl = document.getElementById('pending-video-meta');
+
+        const resolvedUrl = resolvePendingVideoUrl(pending);
+        const rawSource = pending.video_url || pending.url || pending.video_path || '';
+        metaEl.textContent = rawSource ? `Source: ${rawSource}` : 'No video URL specified in pending_video.json';
+
+        if (resolvedUrl) {
+          fallback.classList.add('hidden');
+          if (player.getAttribute('src') !== resolvedUrl) {
+            player.src = resolvedUrl;
+          }
+          player.onerror = () => {
+            fallback.classList.remove('hidden');
+            fallbackText.textContent = 'Unable to stream preview (private repo raw URLs require public access or signed URLs). You can still edit metadata and approve.';
+          };
+        } else {
+          player.removeAttribute('src');
+          fallback.classList.remove('hidden');
+          fallbackText.textContent = 'No video URL found in pending_video.json.';
+        }
+      }
+
+      // ---------------------------------------------------------
+      // SECTION 3 RENDER: CAST LIBRARY DROPDOWN & CHARACTER CARDS
+      // ---------------------------------------------------------
+      function renderCastLibraryDropdown() {
+        const select = document.getElementById('import-cast-select');
+        const lib = state.data.castLibrary || [];
+        let html = '<option value="">Import from Cast Library...</option>';
+        lib.forEach((member, idx) => {
+          const name = escapeHtml(member?.name || `Cast Member #${idx + 1}`);
+          const voice = escapeHtml(member?.voice_style || 'Narrator');
+          html += `<option value="${idx}">${name} (${voice})</option>`;
+        });
+        select.innerHTML = html;
+        select.disabled = lib.length === 0;
+      }
+
+      function renderCharacterBuilderList() {
+        const listEl = document.getElementById('characters-list');
+        const emptyHint = document.getElementById('characters-empty-hint');
+        const chars = state.builderCharacters;
+
+        if (chars.length === 0) {
+          listEl.innerHTML = '';
+          emptyHint.classList.remove('hidden');
+          return;
+        }
+        emptyHint.classList.add('hidden');
+
+        listEl.innerHTML = chars
+          .map((char, idx) => {
+            const previewSrc = char.previewDataUrl || char.existingImageDataUrl || '';
+            const voiceOptions = VOICE_STYLES.map(
+              (v) => `<option value="${escapeHtml(v)}" ${char.voice_style === v ? 'selected' : ''}>${escapeHtml(v)}</option>`
+            ).join('');
+
+            return `
+              <div class="rounded-2xl bg-obsidian-950/90 border border-white/10 p-4 space-y-4" data-char-index="${idx}">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3.5">
+                    <label class="relative group cursor-pointer shrink-0" title="Upload character photo">
+                      <input type="file" accept="image/*" class="hidden char-file-input" data-index="${idx}" />
+                      <div class="w-20 h-20 rounded-full overflow-hidden bg-obsidian-800 border-2 border-white/15 group-hover:border-indigo-400 transition flex items-center justify-center relative">
+                        ${
+                          previewSrc
+                            ? `<img src="${escapeHtml(previewSrc)}" alt="Character preview" class="w-full h-full object-cover" />`
+                            : `<svg class="w-8 h-8 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                               </svg>`
+                        }
+                        <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                          <span class="text-[10px] font-semibold text-white">Photo</span>
+                        </div>
+                      </div>
+                    </label>
+
+                    <div class="space-y-1">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
+                        Character #${idx + 1}
+                        ${
+                          char.importedFromLibrary
+                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Imported from Library</span>'
+                            : ''
+                        }
+                      </span>
+                      <p class="text-[11px] text-zinc-500">Click portrait to upload image</p>
+                      ${
+                        char.image_path && !char.file
+                          ? `<p class="text-[10px] text-zinc-500 truncate max-w-[180px]" title="${escapeHtml(char.image_path)}">${escapeHtml(char.image_path)}</p>`
+                          : ''
+                      }
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="char-remove-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition"
+                    data-index="${idx}"
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Character Name</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Captain Arif"
+                      value="${escapeHtml(char.name)}"
+                      data-index="${idx}"
+                      class="char-name-input w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Voice Style</label>
+                    <select
+                      data-index="${idx}"
+                      class="char-voice-select w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                    >
+                      ${voiceOptions}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Role &amp; Visual / Personality Info</label>
+                  <textarea
+                    rows="2"
+                    placeholder="Appearance, outfit, age, personality traits, role in story..."
+                    data-index="${idx}"
+                    class="char-info-input w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y"
+                  >${escapeHtml(char.info)}</textarea>
+                </div>
+
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    data-index="${idx}"
+                    class="char-save-lib-checkbox w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500 focus:ring-indigo-500/50"
+                    ${char.saveToLibrary ? 'checked' : ''}
+                  />
+                  <span class="text-xs text-zinc-300">Save to Cast Library</span>
+                </label>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // ---------------------------------------------------------
+      // SECTION 4 RENDER: ACTIVE 7-DAY SERIES & STORY QUEUE
+      // ---------------------------------------------------------
+      function renderActiveSeries() {
+        const container = document.getElementById('active-series-body');
+        const resetBtn = document.getElementById('reset-series-btn');
+        const series = state.data.currentSeries;
+
+        const isEmpty = !series || typeof series !== 'object' || Object.keys(series).length === 0;
+        resetBtn.disabled = isEmpty;
+
+        if (isEmpty) {
+          container.innerHTML = `
+            <div class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/50 p-6 text-center space-y-1.5">
+              <p class="text-sm font-medium text-zinc-300">No Active 7-Day Series</p>
+              <p class="text-xs text-zinc-500">The next story in your queue will become active automatically when the daily video workflow runs.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const title = escapeHtml(series.title || series.series_title || series.name || 'Untitled Active Series');
+        const plot = escapeHtml(series.plot || series.summary || '');
+
+        // Interpret Part 1-7 status from either `parts` array or numeric progress fields
+        const partStates = [];
+        let completedCount = 0;
+
+        for (let i = 1; i <= 7; i++) {
+          let status = 'upcoming';
+          if (Array.isArray(series.parts) && series.parts[i - 1] !== undefined) {
+            const item = series.parts[i - 1];
+            if (typeof item === 'boolean') {
+              status = item ? 'completed' : 'upcoming';
+            } else if (typeof item === 'string') {
+              const s = item.toLowerCase();
+              if (s === 'done' || s === 'completed' || s === 'published') status = 'completed';
+              else if (s === 'in_progress' || s === 'current' || s === 'generating' || s === 'pending') status = 'current';
+            } else if (item && typeof item === 'object') {
+              const s = String(item.status || '').toLowerCase();
+              if (item.completed || item.published || s === 'done' || s === 'completed' || s === 'published') {
+                status = 'completed';
+              } else if (s === 'in_progress' || s === 'current' || s === 'generating' || s === 'pending') {
+                status = 'current';
+              }
+            }
+          } else {
+            const doneNum = Number(series.completed_parts ?? series.parts_completed ?? 0);
+            const currentNum = Number(series.current_part ?? series.day ?? series.part ?? 0);
+            if (doneNum > 0) {
+              if (i <= doneNum) status = 'completed';
+              else if (i === doneNum + 1 && doneNum < 7) status = 'current';
+            } else if (currentNum > 0) {
+              if (i < currentNum) status = 'completed';
+              else if (i === currentNum) status = 'current';
+            }
+          }
+          if (status === 'completed') completedCount++;
+          partStates.push({ part: i, status });
+        }
+
+        const pct = Math.round((completedCount / 7) * 100);
+
+        const badgesHtml = partStates
+          .map(({ part, status }) => {
+            if (status === 'completed') {
+              return `
+                <div class="rounded-xl px-3 py-2.5 bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-emerald-200">Part ${part}</span>
+                  <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+              `;
+            }
+            if (status === 'current') {
+              return `
+                <div class="rounded-xl px-3 py-2.5 bg-indigo-500/20 border border-indigo-400/50 flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-indigo-200">Part ${part}</span>
+                  <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse shrink-0"></span>
+                </div>
+              `;
+            }
+            return `
+              <div class="rounded-xl px-3 py-2.5 bg-obsidian-950 border border-white/10 flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-zinc-500">Part ${part}</span>
+                <span class="text-[10px] text-zinc-600">Queued</span>
+              </div>
+            `;
+          })
+          .join('');
+
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-white">${title}</h3>
+                ${plot ? `<p class="text-xs text-zinc-400 mt-1 line-clamp-2">${plot}</p>` : ''}
+              </div>
+              <span class="shrink-0 self-start sm:self-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                ${completedCount} / 7 Parts Completed
+              </span>
+            </div>
+
+            <div class="w-full h-2 rounded-full bg-obsidian-950 overflow-hidden border border-white/5">
+              <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+              ${badgesHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderStoryQueue() {
+        const listEl = document.getElementById('story-queue-list');
+        const countBadge = document.getElementById('queue-count-badge');
+        const stories = state.data.stories || [];
+        countBadge.textContent = String(stories.length);
+
+        if (stories.length === 0) {
+          listEl.innerHTML = `
+            <div class="p-8 text-center space-y-1.5">
+              <p class="text-sm font-medium text-zinc-300">Your story queue is empty</p>
+              <p class="text-xs text-zinc-500">Use the Story &amp; Character Builder above to queue your next 7-day series.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = stories
+          .map((story, idx) => {
+            const title = escapeHtml(story.title || `Story #${idx + 1}`);
+            const plot = escapeHtml(story.plot || '');
+            const chars = Array.isArray(story.characters) ? story.characters : [];
+            const approvalBadge = story.require_approval
+              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">Approval Required</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Auto</span>';
+
+            const charsHtml = chars
+              .map((c) => {
+                const cName = escapeHtml(c.name || 'Character');
+                const cVoice = escapeHtml(c.voice_style || 'Narrator');
+                const initials = escapeHtml((c.name || 'C').trim().charAt(0).toUpperCase());
+                const imgPath = c.image_path || '';
+                const cachedUrl = imgPath ? state.imageCache.get(imgPath) : '';
+
+                return `
+                  <div class="inline-flex items-center gap-2 pr-2.5 pl-1 py-1 rounded-full bg-obsidian-950 border border-white/10">
+                    <div class="w-6 h-6 rounded-full overflow-hidden bg-indigo-500/20 text-indigo-200 flex items-center justify-center text-[10px] font-bold shrink-0">
+                      ${
+                        cachedUrl
+                          ? `<img src="${escapeHtml(cachedUrl)}" alt="${cName}" class="w-full h-full object-cover" />`
+                          : `<span data-avatar-path="${escapeHtml(imgPath)}" data-avatar-alt="${cName}">${initials}</span>`
+                      }
+                    </div>
+                    <span class="text-xs font-medium text-zinc-200">${cName}</span>
+                    <span class="text-[10px] text-zinc-500">${cVoice}</span>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-white/[0.02] transition">
+                <div class="space-y-2.5 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                      idx === 0
+                        ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/35'
+                        : 'bg-white/5 text-zinc-400 border border-white/10'
+                    }">
+                      ${idx === 0 ? '#1 Next Up' : `#${idx + 1}`}
+                    </span>
+                    <h3 class="text-base font-semibold text-white truncate">${title}</h3>
+                    ${approvalBadge}
+                  </div>
+
+                  ${plot ? `<p class="text-xs sm:text-sm text-zinc-400 line-clamp-2 leading-relaxed">${plot}</p>` : ''}
+
+                  ${
+                    chars.length > 0
+                      ? `<div class="flex flex-wrap items-center gap-2 pt-0.5">${charsHtml}</div>`
+                      : '<p class="text-xs text-zinc-600">No characters attached</p>'
+                  }
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0 self-end lg:self-center">
+                  <button
+                    type="button"
+                    data-action="move-up"
+                    data-index="${idx}"
+                    ${idx === 0 ? 'disabled' : ''}
+                    title="Move Up"
+                    class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 disabled:opacity-35 disabled:cursor-not-allowed transition"
+                  >
+                    &uarr; Up
+                  </button>
+                  <button
+                    type="button"
+                    data-action="move-down"
+                    data-index="${idx}"
+                    ${idx === stories.length - 1 ? 'disabled' : ''}
+                    title="Move Down"
+                    class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 disabled:opacity-35 disabled:cursor-not-allowed transition"
+                  >
+                    &darr; Down
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete-story"
+                    data-index="${idx}"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        // Lazy-load character avatar thumbnails from GitHub Contents API
+        const pendingAvatars = listEl.querySelectorAll('[data-avatar-path]');
+        pendingAvatars.forEach(async (el) => {
+          const path = el.getAttribute('data-avatar-path');
+          if (!path) return;
+          const dataUrl = await GitHubAPI.fetchImageDataUrl(path);
+          if (dataUrl && el.parentElement) {
+            const alt = el.getAttribute('data-avatar-alt') || 'Character';
+            el.parentElement.innerHTML = `<img src="${escapeHtml(dataUrl)}" alt="${escapeHtml(alt)}" class="w-full h-full object-cover" />`;
+          }
+        });
+      }
+
+      // ---------------------------------------------------------
+      // SECTION 5 RENDER: SCHEDULE & SETTINGS
+      // ---------------------------------------------------------
+      function populateHourDropdown() {
+        const select = document.getElementById('setting-upload-hour');
+        let html = '<optgroup label="Afternoon & Evening (12:00 PM – 11:00 PM MVT)">';
+        for (let h = 12; h <= 23; h++) {
+          html += `<option value="${h}">${formatHour12(h)} MVT (${String(h).padStart(2, '0')}:00)</option>`;
+        }
+        html += '</optgroup><optgroup label="Morning (12:00 AM – 11:00 AM MVT)">';
+        for (let h = 0; h <= 11; h++) {
+          html += `<option value="${h}">${formatHour12(h)} MVT (${String(h).padStart(2, '0')}:00)</option>`;
+        }
+        html += '</optgroup>';
+        select.innerHTML = html;
+      }
+
+      function updateCronBadge() {
+        const hour = Number(document.getElementById('setting-upload-hour').value);
+        const { utcHour, cron } = mvtHourToUtcCron(hour);
+        document.getElementById('cron-preview-badge').textContent = `${cron} (${String(utcHour).padStart(2, '0')}:00 UTC)`;
+      }
+
+      function renderSettings() {
+        const cfg = state.data.config || { approval_mode: 'per_story', upload_hour_mvt: 19 };
+        const hourSelect = document.getElementById('setting-upload-hour');
+        hourSelect.value = String(cfg.upload_hour_mvt ?? 19);
+        updateCronBadge();
+
+        const mode = cfg.approval_mode || 'per_story';
+        const radios = document.querySelectorAll('input[name="approval-mode"]');
+        radios.forEach((r) => {
+          r.checked = r.value === mode;
+        });
+      }
+
+      // =========================================================
+      // AUTHENTICATION FLOW
+      // =========================================================
+      async function connectWithCredentials(username, repo, token, isAutoConnect = false) {
+        const errorBox = document.getElementById('auth-error-box');
+        const connectBtn = document.getElementById('connect-btn');
+        errorBox.classList.add('hidden');
+        connectBtn.disabled = true;
+        connectBtn.querySelector('span').textContent = 'Connecting...';
+
+        try {
+          const repoInfo = await GitHubAPI.verifyRepo(username, repo, token);
+          state.auth.username = username;
+          state.auth.repo = repo;
+          state.auth.token = token;
+          state.auth.defaultBranch = repoInfo.default_branch || 'main';
+
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              username: state.auth.username,
+              repo: state.auth.repo,
+              token: state.auth.token,
+            })
+          );
+
+          document.getElementById('header-repo-badge').textContent = `${username}/${repo}`;
+          document.getElementById('auth-screen').classList.add('hidden');
+          document.getElementById('dashboard-screen').classList.remove('hidden');
+
+          await loadAllDashboardData();
+          if (!isAutoConnect) {
+            showToast(`Connected to ${username}/${repo} (${state.auth.defaultBranch}).`, 'success');
+          }
+        } catch (err) {
+          if (isAutoConnect) {
+            showToast(`Saved session failed: ${err.message}`, 'error');
+          } else {
+            errorBox.textContent = err.message;
+            errorBox.classList.remove('hidden');
+          }
+        } finally {
+          connectBtn.disabled = false;
+          connectBtn.querySelector('span').textContent = 'Connect Dashboard';
+        }
+      }
+
+      function logoutDashboard() {
+        localStorage.removeItem(STORAGE_KEY);
+        state.auth = { username: '', repo: 'minimovie-hub', token: '', defaultBranch: 'main' };
+        state.data = {
+          stories: [],
+          castLibrary: [],
+          currentSeries: {},
+          pendingVideo: {},
+          config: { approval_mode: 'per_story', upload_hour_mvt: 19 },
+        };
+        state.shas = {};
+        state.imageCache.clear();
+        state.builderCharacters = [];
+
+        document.getElementById('gh-token').value = '';
+        document.getElementById('dashboard-screen').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        showToast('Logged out and cleared saved credentials.', 'info');
+      }
+
+      // =========================================================
+      // ACTION HANDLERS
+      // =========================================================
+      async function handleApprovePendingVideo() {
+        const btn = document.getElementById('approve-video-btn');
+        const title = document.getElementById('pending-title').value.trim();
+        const description = document.getElementById('pending-description').value.trim();
+
+        if (!title) {
+          showToast('Please enter a video title before approving.', 'warning');
+          return;
+        }
+
+        await withMutationLock('Approving video...', async () => {
+          btn.disabled = true;
+          try {
+            const updatedPending = {
+              ...state.data.pendingVideo,
+              title,
+              description,
+              approved: true,
+              approved_at: new Date().toISOString(),
+            };
+            await GitHubAPI.putJsonFile(
+              'pending_video.json',
+              updatedPending,
+              `Approve pending video: ${title}`
+            );
+            state.data.pendingVideo = updatedPending;
+            renderPendingApproval();
+
+            const dispatch = await GitHubAPI.triggerWorkflow('publish_approved.yml');
+            if (dispatch.ok) {
+              showToast('Video approved and publish_approved.yml triggered!', 'success');
+            } else if (dispatch.status === 404) {
+              showToast(
+                'pending_video.json saved with approved: true, but .github/workflows/publish_approved.yml was not found yet.',
+                'warning',
+                6500
+              );
+            } else {
+              showToast(`Approved in pending_video.json, but workflow trigger failed: ${dispatch.message}`, 'warning', 6500);
+            }
+          } catch (err) {
+            showToast(`Failed to approve video: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
+      async function handleRejectPendingVideo() {
+        const confirmed = await showConfirmModal({
+          title: 'Reject & Regenerate Video?',
+          message: 'This will clear pending_video.json and trigger daily_video.yml to generate a fresh video.',
+          confirmText: 'Reject & Regenerate',
+          confirmTone: 'rose',
+        });
+        if (!confirmed) return;
+
+        const btn = document.getElementById('reject-video-btn');
+        await withMutationLock('Rejecting video...', async () => {
+          btn.disabled = true;
+          try {
+            await GitHubAPI.putJsonFile('pending_video.json', {}, 'Reject pending video and reset queue state');
+            state.data.pendingVideo = {};
+            renderPendingApproval();
+
+            const dispatch = await GitHubAPI.triggerWorkflow('daily_video.yml');
+            if (dispatch.ok) {
+              showToast('Pending video rejected. daily_video.yml triggered to regenerate.', 'success');
+            } else if (dispatch.status === 404) {
+              showToast(
+                'pending_video.json cleared, but .github/workflows/daily_video.yml was not found yet.',
+                'warning',
+                6500
+              );
+            } else {
+              showToast(`pending_video.json cleared, but workflow trigger failed: ${dispatch.message}`, 'warning', 6500);
+            }
+          } catch (err) {
+            showToast(`Failed to reject video: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
+      async function handleSaveStory(e) {
+        e.preventDefault();
+        const titleInput = document.getElementById('story-title');
+        const plotInput = document.getElementById('story-plot');
+        const requireApprovalInput = document.getElementById('story-require-approval');
+        const statusEl = document.getElementById('story-submit-status');
+        const saveBtn = document.getElementById('save-story-btn');
+
+        const title = titleInput.value.trim();
+        const plot = plotInput.value.trim();
+        if (!title || !plot) {
+          showToast('Please fill in both Series Title and Story Plot.', 'warning');
+          return;
+        }
+
+        for (let i = 0; i < state.builderCharacters.length; i++) {
+          if (!state.builderCharacters[i].name.trim()) {
+            showToast(`Please enter a name for Character #${i + 1}.`, 'warning');
+            return;
+          }
+        }
+
+        await withMutationLock('Saving story & uploading assets...', async () => {
+          saveBtn.disabled = true;
+          try {
+            const baseTimestamp = Date.now();
+            const preparedCharacters = [];
+
+            // 1. Sequentially upload any new character photos to assets/characters/
+            for (let i = 0; i < state.builderCharacters.length; i++) {
+              const char = state.builderCharacters[i];
+              let imagePath = char.image_path || '';
+
+              if (char.file) {
+                statusEl.textContent = `Compressing & uploading image for ${char.name.trim()} (${i + 1}/${state.builderCharacters.length})...`;
+                const { base64, dataUrl } = await compressImageToJpeg(char.file, 800, 0.8);
+                const cleanName = sanitizeCharacterName(char.name);
+                imagePath = `assets/characters/${baseTimestamp + i}_${cleanName}.jpg`;
+
+                await GitHubAPI.putRawFile(
+                  imagePath,
+                  base64,
+                  `Add character portrait ${imagePath}`,
+                  null
+                );
+                state.imageCache.set(imagePath, dataUrl);
+              }
+
+              preparedCharacters.push({
+                name: char.name.trim(),
+                info: char.info.trim(),
+                voice_style: char.voice_style || 'Narrator',
+                image_path: imagePath,
+                saveToLibrary: Boolean(char.saveToLibrary),
+              });
+            }
+
+            // 2. Save any marked characters to cast_library.json
+            const toLibrary = preparedCharacters.filter((c) => c.saveToLibrary);
+            if (toLibrary.length > 0) {
+              statusEl.textContent = 'Updating cast_library.json...';
+              const nextCastLib = [...state.data.castLibrary];
+              for (const char of toLibrary) {
+                const entry = {
+                  id: `cast_${Date.now()}_${sanitizeCharacterName(char.name)}`,
+                  name: char.name,
+                  info: char.info,
+                  voice_style: char.voice_style,
+                  image_path: char.image_path,
+                  updated_at: new Date().toISOString(),
+                };
+                const existingIdx = nextCastLib.findIndex(
+                  (m) => (m.name || '').trim().toLowerCase() === char.name.toLowerCase()
+                );
+                if (existingIdx >= 0) {
+                  nextCastLib[existingIdx] = { ...nextCastLib[existingIdx], ...entry, id: nextCastLib[existingIdx].id || entry.id };
+                } else {
+                  nextCastLib.push(entry);
+                }
+              }
+              await GitHubAPI.putJsonFile(
+                'cast_library.json',
+                nextCastLib,
+                `Update cast_library.json with ${toLibrary.length} character(s)`
+              );
+              state.data.castLibrary = nextCastLib;
+            }
+
+            // 3. Append new story to stories.json
+            statusEl.textContent = 'Saving story to stories.json...';
+            const newStory = {
+              id: `story_${Date.now()}`,
+              title,
+              plot,
+              require_approval: Boolean(requireApprovalInput.checked),
+              characters: preparedCharacters.map(({ name, info, voice_style, image_path }) => ({
+                name,
+                info,
+                voice_style,
+                image_path,
+              })),
+              created_at: new Date().toISOString(),
+            };
+            const nextStories = [...state.data.stories, newStory];
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Queue new story: ${title}`);
+            state.data.stories = nextStories;
+
+            // 4. Reset builder form & re-render
+            titleInput.value = '';
+            plotInput.value = '';
+            requireApprovalInput.checked = false;
+            state.builderCharacters = [];
+            statusEl.textContent = '';
+
+            renderCastLibraryDropdown();
+            renderCharacterBuilderList();
+            renderStoryQueue();
+            showToast(`Story "${title}" added to queue!`, 'success');
+          } catch (err) {
+            statusEl.textContent = '';
+            showToast(`Failed to save story: ${err.message}`, 'error');
+          } finally {
+            saveBtn.disabled = false;
+          }
+        });
+      }
+
+      async function handleResetSeries() {
+        const confirmed = await showConfirmModal({
+          title: 'Reset Active 7-Day Series?',
+          message: 'This will reset current_series.json to {}. The next story in your queue will start on the next generation run.',
+          confirmText: 'Reset Series',
+          confirmTone: 'rose',
+        });
+        if (!confirmed) return;
+
+        await withMutationLock('Resetting active series...', async () => {
+          try {
+            await GitHubAPI.putJsonFile('current_series.json', {}, 'Reset active 7-day series');
+            state.data.currentSeries = {};
+            renderActiveSeries();
+            showToast('Active series reset to empty.', 'success');
+          } catch (err) {
+            showToast(`Failed to reset series: ${err.message}`, 'error');
+          }
+        });
+      }
+
+      async function handleMoveStory(index, direction) {
+        const targetIndex = index + direction;
+        const stories = state.data.stories;
+        if (targetIndex < 0 || targetIndex >= stories.length) return;
+
+        await withMutationLock('Reordering story queue...', async () => {
+          try {
+            const nextStories = [...stories];
+            const [moved] = nextStories.splice(index, 1);
+            nextStories.splice(targetIndex, 0, moved);
+
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Reorder story queue: ${moved.title}`);
+            state.data.stories = nextStories;
+            renderStoryQueue();
+            showToast(`Moved "${moved.title}" ${direction < 0 ? 'up' : 'down'}.`, 'success');
+          } catch (err) {
+            showToast(`Failed to reorder queue: ${err.message}`, 'error');
+          }
+        });
+      }
+
+      async function handleDeleteStory(index) {
+        const stories = state.data.stories;
+        const story = stories[index];
+        if (!story) return;
+
+        const remainingStories = stories.filter((_, i) => i !== index);
+        const imagesToDelete = getDeletableStoryImagePaths(story, remainingStories, state.data.castLibrary);
+
+        const imgNote =
+          imagesToDelete.length > 0
+            ? ` ${imagesToDelete.length} non-library character image(s) in assets/characters/ will also be deleted.`
+            : ' Any Cast Library character portraits will be preserved.';
+
+        const confirmed = await showConfirmModal({
+          title: `Delete "${story.title || 'Story'}"?`,
+          message: `This removes the story from stories.json.${imgNote}`,
+          confirmText: 'Delete Story',
+          confirmTone: 'rose',
+        });
+        if (!confirmed) return;
+
+        await withMutationLock('Deleting story & cleaning up images...', async () => {
+          try {
+            let deletedCount = 0;
+            for (const imgPath of imagesToDelete) {
+              const res = await GitHubAPI.deleteFile(imgPath, `Delete unused character image ${imgPath}`);
+              if (res.deleted) deletedCount++;
+              state.imageCache.delete(imgPath);
+            }
+
+            await GitHubAPI.putJsonFile('stories.json', remainingStories, `Delete story: ${story.title}`);
+            state.data.stories = remainingStories;
+            renderStoryQueue();
+
+            const summary = deletedCount > 0 ? ` Deleted ${deletedCount} non-library image(s).` : '';
+            showToast(`Removed "${story.title}" from queue.${summary}`, 'success');
+          } catch (err) {
+            showToast(`Failed to delete story: ${err.message}`, 'error');
+          }
+        });
+      }
+
+      async function handleSaveSettings() {
+        const btn = document.getElementById('save-settings-btn');
+        const uploadHourMvt = Number(document.getElementById('setting-upload-hour').value);
+        const selectedRadio = document.querySelector('input[name="approval-mode"]:checked');
+        const approvalMode = selectedRadio ? selectedRadio.value : 'per_story';
+        const { cron } = mvtHourToUtcCron(uploadHourMvt);
+
+        await withMutationLock('Saving settings...', async () => {
+          btn.disabled = true;
+          try {
+            const nextConfig = {
+              ...state.data.config,
+              approval_mode: approvalMode,
+              upload_hour_mvt: uploadHourMvt,
+            };
+            await GitHubAPI.putJsonFile(
+              'config.json',
+              nextConfig,
+              `Update settings (mode=${approvalMode}, hour=${uploadHourMvt} MVT)`
+            );
+            state.data.config = nextConfig;
+
+            // Check & update .github/workflows/daily_video.yml if it exists
+            const wfPath = '.github/workflows/daily_video.yml';
+            const wfFile = await GitHubAPI.getFile(wfPath);
+            if (!wfFile.exists) {
+              showToast(
+                `Settings saved to config.json. ${wfPath} does not exist yet — cron (${cron}) will apply once created.`,
+                'warning',
+                6000
+              );
+              return;
+            }
+
+            const replaced = replaceWorkflowCron(wfFile.content, cron);
+            if (!replaced.updated) {
+              showToast(
+                `config.json saved, but no "cron:" schedule line was found in ${wfPath}.`,
+                'warning',
+                6000
+              );
+              return;
+            }
+
+            if (replaced.content === wfFile.content) {
+              showToast(`Settings saved! Workflow cron already set to ${cron}.`, 'success');
+              return;
+            }
+
+            try {
+              await GitHubAPI.putRawFile(
+                wfPath,
+                utf8ToBase64(replaced.content),
+                `Update daily_video.yml cron schedule to ${cron} (${formatHour12(uploadHourMvt)} MVT)`,
+                wfFile.sha
+              );
+              showToast(`Settings saved & daily_video.yml cron updated to ${cron}!`, 'success');
+            } catch (wfErr) {
+              showToast(
+                `config.json saved, but updating ${wfPath} failed (${wfErr.message}). Ensure your token has the "workflow" scope.`,
+                'warning',
+                6500
+              );
+            }
+          } catch (err) {
+            showToast(`Failed to save settings: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
+      async function handleGenerateVideoNow() {
+        const btn = document.getElementById('generate-now-btn');
+        btn.disabled = true;
+        try {
+          const dispatch = await GitHubAPI.triggerWorkflow('daily_video.yml');
+          if (dispatch.ok) {
+            const actionsUrl = `https://github.com/${encodeURIComponent(state.auth.username)}/${encodeURIComponent(state.auth.repo)}/actions`;
+            showToast(
+              `Triggered <strong>daily_video.yml</strong>! <a href="${actionsUrl}" target="_blank" rel="noopener noreferrer" class="underline text-indigo-300 ml-1">View GitHub Actions &rarr;</a>`,
+              'success',
+              7000
+            );
+          } else {
+            showToast(dispatch.message, dispatch.status === 404 ? 'warning' : 'error', 6500);
+          }
+        } catch (err) {
+          showToast(`Failed to trigger workflow: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      // =========================================================
+      // EVENT LISTENERS & INITIALIZATION
+      // =========================================================
+      function bindEvents() {
+        // Password visibility toggle
+        document.getElementById('toggle-token-btn').addEventListener('click', () => {
+          const input = document.getElementById('gh-token');
+          const showIcon = document.getElementById('eye-icon-show');
+          const hideIcon = document.getElementById('eye-icon-hide');
+          const isPwd = input.type === 'password';
+          input.type = isPwd ? 'text' : 'password';
+          showIcon.classList.toggle('hidden', isPwd);
+          hideIcon.classList.toggle('hidden', !isPwd);
+        });
+
+        // Auth form submit
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const username = document.getElementById('gh-username').value.trim();
+          const repo = document.getElementById('gh-repo').value.trim() || 'minimovie-hub';
+          const token = document.getElementById('gh-token').value.trim();
+          if (!username || !repo || !token) {
+            showToast('Please enter GitHub Username, Repository Name, and Token.', 'warning');
+            return;
+          }
+          await connectWithCredentials(username, repo, token, false);
+        });
+
+        // Header sync & logout
+        document.getElementById('sync-btn').addEventListener('click', async () => {
+          try {
+            await loadAllDashboardData();
+            showToast('Dashboard synced with GitHub.', 'success', 2500);
+          } catch (err) {
+            showToast(`Sync failed: ${err.message}`, 'error');
+          }
+        });
+        document.getElementById('logout-btn').addEventListener('click', logoutDashboard);
+
+        // Pending Approval buttons
+        document.getElementById('approve-video-btn').addEventListener('click', handleApprovePendingVideo);
+        document.getElementById('reject-video-btn').addEventListener('click', handleRejectPendingVideo);
+
+        // Add Character button
+        document.getElementById('add-character-btn').addEventListener('click', () => {
+          state.builderCharacters.push({
+            name: '',
+            info: '',
+            voice_style: 'Narrator',
+            image_path: '',
+            file: null,
+            previewDataUrl: '',
+            existingImageDataUrl: '',
+            saveToLibrary: false,
+            importedFromLibrary: false,
+          });
+          renderCharacterBuilderList();
+        });
+
+        // Import from Cast Library dropdown
+        document.getElementById('import-cast-select').addEventListener('change', async (e) => {
+          const val = e.target.value;
+          if (val === '') return;
+          const member = state.data.castLibrary[Number(val)];
+          e.target.value = '';
+          if (!member) return;
+
+          const newChar = {
+            name: member.name || '',
+            info: member.info || '',
+            voice_style: VOICE_STYLES.includes(member.voice_style) ? member.voice_style : 'Narrator',
+            image_path: member.image_path || '',
+            file: null,
+            previewDataUrl: '',
+            existingImageDataUrl: member.image_path ? await GitHubAPI.fetchImageDataUrl(member.image_path) : '',
+            saveToLibrary: false,
+            importedFromLibrary: true,
+          };
+          state.builderCharacters.push(newChar);
+          renderCharacterBuilderList();
+          showToast(`Imported "${newChar.name}" from Cast Library.`, 'info', 2500);
+        });
+
+        // Delegated events inside Characters List
+        const charsList = document.getElementById('characters-list');
+        charsList.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.index);
+          const char = state.builderCharacters[idx];
+          if (!char) return;
+          if (e.target.classList.contains('char-name-input')) {
+            char.name = e.target.value;
+          } else if (e.target.classList.contains('char-info-input')) {
+            char.info = e.target.value;
+          }
+        });
+
+        charsList.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.index);
+          const char = state.builderCharacters[idx];
+          if (!char) return;
+
+          if (e.target.classList.contains('char-voice-select')) {
+            char.voice_style = e.target.value;
+          } else if (e.target.classList.contains('char-save-lib-checkbox')) {
+            char.saveToLibrary = e.target.checked;
+          } else if (e.target.classList.contains('char-file-input')) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            char.file = file;
+            const reader = new FileReader();
+            reader.onload = () => {
+              char.previewDataUrl = reader.result;
+              renderCharacterBuilderList();
+            };
+            reader.readAsDataURL(file);
+          }
+        });
+
+        charsList.addEventListener('click', (e) => {
+          const removeBtn = e.target.closest('.char-remove-btn');
+          if (!removeBtn) return;
+          const idx = Number(removeBtn.dataset.index);
+          state.builderCharacters.splice(idx, 1);
+          renderCharacterBuilderList();
+        });
+
+        // Story Form Submit
+        document.getElementById('story-form').addEventListener('submit', handleSaveStory);
+
+        // Active Series Reset
+        document.getElementById('reset-series-btn').addEventListener('click', handleResetSeries);
+
+        // Story Queue Actions
+        document.getElementById('story-queue-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn || btn.disabled) return;
+          const action = btn.dataset.action;
+          const idx = Number(btn.dataset.index);
+          if (action === 'move-up') handleMoveStory(idx, -1);
+          else if (action === 'move-down') handleMoveStory(idx, 1);
+          else if (action === 'delete-story') handleDeleteStory(idx);
+        });
+
+        // Settings
+        document.getElementById('setting-upload-hour').addEventListener('change', updateCronBadge);
+        document.getElementById('save-settings-btn').addEventListener('click', handleSaveSettings);
+        document.getElementById('generate-now-btn').addEventListener('click', handleGenerateVideoNow);
+      }
+
+      async function init() {
+        populateHourDropdown();
+        bindEvents();
+
+        const savedRaw = localStorage.getItem(STORAGE_KEY);
+        if (savedRaw) {
+          try {
+            const saved = JSON.parse(savedRaw);
+            if (saved?.username && saved?.repo && saved?.token) {
+              document.getElementById('gh-username').value = saved.username;
+              document.getElementById('gh-repo').value = saved.repo;
+              document.getElementById('gh-token').value = saved.token;
+              await connectWithCredentials(saved.username, saved.repo, saved.token, true);
+              return;
+            }
+          } catch {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
