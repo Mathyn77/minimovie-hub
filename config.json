@@ -1,4 +1,4 @@
 {
-  "approval_mode": "per_story",
+  "approval_mode": "require_all",
   "upload_hour_mvt": 19
 }
