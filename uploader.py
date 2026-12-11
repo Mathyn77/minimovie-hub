@@ -17,7 +17,6 @@ from googleapiclient.http import MediaFileUpload
 
 ROOT_DIR = Path(__file__).resolve().parent
 GITHUB_API_VERSION = "2022-11-28"
-YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
 YOUTUBE_TOKEN_URI = "https://oauth2.googleapis.com/token"
 TIKTOK_TOKEN_URL = "https://open.tiktokapis.com/v2/oauth/token/"
 TIKTOK_INBOX_INIT_URL = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
@@ -175,7 +174,6 @@ def upload_to_youtube(
         token_uri=YOUTUBE_TOKEN_URI,
         client_id=client_id,
         client_secret=client_secret,
-        scopes=[YOUTUBE_UPLOAD_SCOPE],
     )
     creds.refresh(Request())
 
