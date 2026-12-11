@@ -8,8 +8,8 @@
     "Mr. Whiskers": "A chubby, fluffy ginger tabby cat with wide green eyes, an oversized round belly, and whiskers that twitch constantly. Vertical 9:16 cinematic framing, bright cozy indoor lighting, highly detailed fur texture, 8k photorealistic.",
     "Speedy": "A tiny, nimble house mouse with soft grey fur, oversized round ears, a long pink tail, and a mischievous, confident smile. Vertical 9:16 cinematic framing, warm indoor lighting, expressive eyes, 8k photorealistic."
   },
-  "completed_parts": 0,
-  "current_part": 1,
+  "completed_parts": 1,
+  "current_part": 2,
   "episodes": [
     {
       "part_number": 1,
@@ -22,7 +22,7 @@
         "Pets",
         "Funny"
       ],
-      "posted": false,
+      "posted": true,
       "scenes": [
         {
           "narration": "Mr. Whiskers was a fat, lazy cat who firmly believed he was the greatest hunter in the entire world.",
