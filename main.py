@@ -1,4 +1,4 @@
-"""MiniMovie Hub Daily Episode Generator (Gemini 2.5 Flash + Pollinations + Edge-TTS + FFmpeg)."""
+"""MiniMovie Hub Daily Episode Generator (gemini-3.5-flash-lite + Pollinations + Edge-TTS + FFmpeg)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw, ImageOps
 import uploader
 
 ROOT_DIR = uploader.ROOT_DIR
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 VOICE_MAP: dict[str, str] = {
     "Male Deep": "en-US-ChristopherNeural",
@@ -94,7 +94,7 @@ Include 2 to 4 memorable characters and use ONLY the allowed voice_style values.
 
 
 def plan_seven_episode_series(client: genai.Client, story: dict[str, Any]) -> dict[str, Any]:
-    """Use Gemini 2.5 Flash (+ reference character photos) to lock character visuals & plan 7 episodes."""
+    """Use gemini-3.5-flash-lite (+ reference character photos) to lock character visuals & plan 7 episodes."""
     title = str(story.get("title") or "Untitled Mystery Series").strip()
     plot = str(story.get("plot") or "").strip()
     require_approval = bool(story.get("require_approval", False))
