@@ -1,0 +1,7 @@
+services:
+  minimovie-hub:
+    build: .
+    container_name: minimovie-hub
+    ports:
+      - "3101:80"
+    restart: unless-stopped
