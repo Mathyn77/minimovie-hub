@@ -285,7 +285,7 @@
     "total_parts": 1,
     "completed_parts": 0,
     "scheduled_datetime_mvt": "2026-12-12T19:00",
-    "require_approval": false,
+    "require_approval": true,
     "status": "scheduled",
     "characters": [],
     "scenes": [],
