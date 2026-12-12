@@ -425,6 +425,8 @@
                 class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
               >
                 <option value="1">1 min (~75s Short)</option>
+                <option value="1.5">1.5 min (~10 clips)</option>
+                <option value="2">2 min (~12 clips)</option>
                 <option value="5">5 min (~25 scenes)</option>
                 <option value="10" selected>10 min (~50 scenes)</option>
               </select>
@@ -507,6 +509,33 @@
                 </div>
               </label>
             </div>
+          </div>
+
+          <!-- Scene Clips & Narration Builder -->
+          <div class="pt-4 border-t border-white/10 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h2 class="text-sm font-semibold text-white">Scene Clips &amp; Narration</h2>
+                  <span id="create-scenes-progress-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                    0 / 50 Scene Clips Uploaded
+                  </span>
+                </div>
+                <p class="text-xs text-zinc-400 mt-0.5">Optional: attach your exact Dhivehi/story narration &amp; 3D .mp4 clip per scene (uploaded to GitHub Release assets).</p>
+              </div>
+              <button
+                id="create-add-scene-btn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition shrink-0"
+              >
+                + Add Scene
+              </button>
+            </div>
+
+            <div id="create-scenes-empty" class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/40 p-5 text-center text-xs text-zinc-500">
+              No custom scenes added yet. Click <span class="text-indigo-300 font-medium">+ Add Scene</span> to add narration lines and 3D .mp4 clips, or let Gemini plan from your Story Plot.
+            </div>
+            <div id="create-scenes-list" class="space-y-3"></div>
           </div>
 
           <!-- Characters Builder -->
@@ -692,6 +721,42 @@
           <div id="story-progress-badges" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
         </div>
 
+        <!-- Scene Clips & Narration Manager -->
+        <div class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-base font-bold text-white">Scene Clips &amp; Narration</h2>
+                <span id="edit-scenes-progress-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                  0 / 10 Scene Clips Uploaded
+                </span>
+              </div>
+              <p class="text-xs text-zinc-400 mt-0.5">Upload your 3D animated <code class="text-zinc-300">.mp4</code> clips and exact narration per scene. Clips are stored cleanly in GitHub Release <code class="text-zinc-300">story-clips-{story_id}</code>.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                id="edit-add-scene-btn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition"
+              >
+                + Add Scene
+              </button>
+              <button
+                id="edit-save-scenes-btn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 disabled:opacity-50 transition"
+              >
+                Save Scenes
+              </button>
+            </div>
+          </div>
+
+          <div id="edit-scenes-empty" class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/40 p-6 text-center text-xs text-zinc-500">
+            No custom scenes yet. Click <span class="text-indigo-300 font-medium">+ Add Scene</span> to enter exact Dhivehi/English lines and upload 3D .mp4 scene clips.
+          </div>
+          <div id="edit-scenes-list" class="space-y-3"></div>
+        </div>
+
         <!-- Editable Story Details Form -->
         <form id="edit-story-form" class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 space-y-6">
           <h2 class="text-base font-bold text-white">Story Details &amp; Schedule</h2>
@@ -738,6 +803,8 @@
               <label for="edit-duration-minutes" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Target Video Length</label>
               <select id="edit-duration-minutes" class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white">
                 <option value="1">1 min (~75s Short)</option>
+                <option value="1.5">1.5 min (~10 clips)</option>
+                <option value="2">2 min (~12 clips)</option>
                 <option value="5">5 min (~25 scenes)</option>
                 <option value="10">10 min (~50 scenes)</option>
               </select>
@@ -981,6 +1048,9 @@
           selectedStoryId: null,
           createChars: [],
           editChars: [],
+          createScenes: [],
+          editScenes: [],
+          localClipUrls: new Map(),
         },
         isMutating: false,
       };
@@ -1058,6 +1128,29 @@
         return `Runs at ${utcDate.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
       }
 
+      function targetClipsForDuration(durationMinutes) {
+        const d = Number(durationMinutes) || 10;
+        if (Math.abs(d - 1.5) < 0.05) return 10;
+        if (Math.abs(d - 2) < 0.05) return 12;
+        if (d <= 1) return 7;
+        return Math.max(6, Math.round(d * 5));
+      }
+
+      function normalizeScene(raw, idx = 0) {
+        const sc = raw && typeof raw === 'object' ? raw : {};
+        return {
+          scene_number: Math.max(1, Number(sc.scene_number) || idx + 1),
+          narration: sc.narration || '',
+          voice_style: VOICE_STYLES.includes(sc.voice_style) ? sc.voice_style : 'Narrator',
+          image_prompt: sc.image_prompt || '',
+          video_clip_url: sc.video_clip_url || '',
+          video_clip_asset_api_url: sc.video_clip_asset_api_url || '',
+          video_clip_asset_id: sc.video_clip_asset_id || null,
+          file: null,
+          previewOpen: false,
+        };
+      }
+
       function normalizeStory(raw, idx = 0) {
         const s = raw && typeof raw === 'object' ? raw : {};
         const episodes = Array.isArray(s.planned_episodes)
@@ -1075,19 +1168,21 @@
               : Number(s.completed_parts) || 0
           )
         );
+        const durNum = parseFloat(s.duration_minutes);
         return {
           id: s.id || `story_${Date.now()}_${idx}`,
           title: s.title || `Story #${idx + 1}`,
           story: s.story ?? s.plot ?? '',
           language: s.language || 'English',
           aspect_ratio: s.aspect_ratio === '16:9' ? '16:9' : '9:16',
-          duration_minutes: Number(s.duration_minutes) > 0 ? Number(s.duration_minutes) : 10,
+          duration_minutes: Number.isFinite(durNum) && durNum > 0 ? durNum : 10,
           total_parts: totalParts,
           completed_parts: completedParts,
           scheduled_datetime_mvt: s.scheduled_datetime_mvt || defaultScheduleMvt(),
           require_approval: Boolean(s.require_approval),
           status: s.status || (completedParts >= totalParts ? 'completed' : 'scheduled'),
           characters: Array.isArray(s.characters) ? s.characters : [],
+          scenes: Array.isArray(s.scenes) ? s.scenes.map((sc, sIdx) => normalizeScene(sc, sIdx)) : [],
           character_bible: s.character_bible && typeof s.character_bible === 'object' ? s.character_bible : {},
           planned_episodes: episodes,
           created_at: s.created_at || new Date().toISOString(),
@@ -1351,6 +1446,82 @@
             headers: this.headers(),
             cache: 'no-store',
           }).catch(() => {});
+        },
+
+        async ensureReleaseByTag(tag, name) {
+          const getRes = await fetch(`${this.baseUrl()}/releases/tags/${encodeURIComponent(tag)}`, {
+            method: 'GET',
+            headers: this.headers(),
+            cache: 'no-store',
+          });
+          if (getRes.status === 200) {
+            return getRes.json();
+          }
+          if (getRes.status !== 404) {
+            const errBody = await getRes.json().catch(() => ({}));
+            throw new Error(errBody.message || `Failed checking release ${tag} (${getRes.status})`);
+          }
+
+          const createRes = await fetch(`${this.baseUrl()}/releases`, {
+            method: 'POST',
+            headers: {
+              ...this.headers(),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              tag_name: tag,
+              name: name || tag,
+              body: 'Scene 3D video clips for MiniMovie Hub',
+              draft: false,
+              prerelease: true,
+            }),
+            cache: 'no-store',
+          });
+          if (!createRes.ok) {
+            const errBody = await createRes.json().catch(() => ({}));
+            throw new Error(errBody.message || `Failed creating release ${tag} (${createRes.status})`);
+          }
+          return createRes.json();
+        },
+
+        async uploadReleaseClipAsset(storyId, sceneNumber, file) {
+          const tag = `story-clips-${storyId}`;
+          const release = await this.ensureReleaseByTag(tag, `Story Clips — ${storyId}`);
+          const padded = String(Math.max(1, Number(sceneNumber) || 1)).padStart(2, '0');
+          const assetName = `scene_${padded}.mp4`;
+
+          const existingAsset = (release.assets || []).find((a) => a.name === assetName);
+          if (existingAsset?.id) {
+            await fetch(`${this.baseUrl()}/releases/assets/${existingAsset.id}`, {
+              method: 'DELETE',
+              headers: this.headers(),
+              cache: 'no-store',
+            });
+          }
+
+          const uploadUrl = `https://uploads.github.com/repos/${encodeURIComponent(state.auth.username)}/${encodeURIComponent(state.auth.repo)}/releases/${release.id}/assets?name=${encodeURIComponent(assetName)}`;
+          const uploadRes = await fetch(uploadUrl, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${state.auth.token}`,
+              Accept: 'application/vnd.github+json',
+              'X-GitHub-Api-Version': '2022-11-28',
+              'Content-Type': 'video/mp4',
+            },
+            body: file,
+            cache: 'no-store',
+          });
+          if (!uploadRes.ok) {
+            const errBody = await uploadRes.json().catch(() => ({}));
+            throw new Error(errBody.message || `Failed uploading ${assetName} (${uploadRes.status})`);
+          }
+          const asset = await uploadRes.json();
+          return {
+            video_clip_url: asset.browser_download_url || '',
+            video_clip_asset_api_url: asset.url || '',
+            video_clip_asset_id: asset.id || null,
+            asset_name: assetName,
+          };
         },
 
         async triggerWorkflow(workflowFileName, inputs = null) {
@@ -1838,6 +2009,140 @@
       }
 
       // =========================================================
+      // SHARED SCENE CLIPS & NARRATION BUILDER
+      // =========================================================
+      function renderScenesInto(mode) {
+        const scenes = mode === 'create' ? state.ui.createScenes : state.ui.editScenes;
+        const listEl = document.getElementById(`${mode}-scenes-list`);
+        const emptyEl = document.getElementById(`${mode}-scenes-empty`);
+        const badgeEl = document.getElementById(`${mode}-scenes-progress-badge`);
+
+        const durVal = Number(document.getElementById(`${mode}-duration-minutes`)?.value || 10);
+        const targetCount = Math.max(scenes.length, targetClipsForDuration(durVal));
+        const uploadedCount = scenes.filter((sc) => Boolean(sc.video_clip_url || sc.file)).length;
+
+        badgeEl.textContent = `${uploadedCount} / ${targetCount} Scene Clips Uploaded`;
+        badgeEl.className =
+          uploadedCount > 0 && uploadedCount >= scenes.length && scenes.length > 0
+            ? 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+            : 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+
+        if (scenes.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = scenes
+          .map((sc, idx) => {
+            const hasClip = Boolean(sc.video_clip_url || sc.file);
+            const localKey = `${mode}:${idx}:${sc.scene_number}`;
+            const localObjUrl = state.ui.localClipUrls.get(localKey) || '';
+            const previewUrl = localObjUrl || sc.video_clip_url || '';
+            const voiceOptions = VOICE_STYLES.map(
+              (v) => `<option value="${escapeHtml(v)}" ${sc.voice_style === v ? 'selected' : ''}>${escapeHtml(v)}</option>`
+            ).join('');
+
+            return `
+              <div class="rounded-2xl bg-obsidian-950/90 border border-white/10 p-4 space-y-3" data-mode="${mode}" data-scene-index="${idx}">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-1.5">
+                      <label class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Scene #</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value="${sc.scene_number}"
+                        data-mode="${mode}"
+                        data-index="${idx}"
+                        class="scene-num-input w-16 rounded-xl bg-obsidian-900 border border-white/10 px-2.5 py-1 text-xs font-bold text-white text-center"
+                      />
+                    </div>
+
+                    <select
+                      data-mode="${mode}"
+                      data-index="${idx}"
+                      class="scene-voice-select rounded-xl bg-obsidian-900 border border-white/10 px-2.5 py-1 text-xs text-zinc-200"
+                    >
+                      ${voiceOptions}
+                    </select>
+
+                    ${
+                      hasClip
+                        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                               <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                             </svg>
+                             <span>${sc.file ? 'Ready to Upload' : 'Clip Ready'}</span>
+                           </span>`
+                        : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/5 text-zinc-500 border border-white/10">No .mp4 Clip</span>`
+                    }
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    ${
+                      previewUrl
+                        ? `<button type="button" data-mode="${mode}" data-index="${idx}" class="scene-preview-toggle-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/10 transition">
+                             ${sc.previewOpen ? 'Hide Preview' : 'Preview'}
+                           </button>`
+                        : ''
+                    }
+                    <label class="cursor-pointer px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition">
+                      <input type="file" accept="video/mp4" class="hidden scene-file-input" data-mode="${mode}" data-index="${idx}" />
+                      <span>${hasClip ? 'Replace .mp4' : 'Upload 3D .mp4'}</span>
+                    </label>
+                    <button
+                      type="button"
+                      data-mode="${mode}"
+                      data-index="${idx}"
+                      class="scene-remove-btn px-2.5 py-1 rounded-lg text-xs font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Dhivehi / Story Narration</label>
+                  <textarea
+                    rows="2"
+                    dir="auto"
+                    placeholder="Enter exact narration / dialogue lines for this scene..."
+                    data-mode="${mode}"
+                    data-index="${idx}"
+                    class="scene-narration-input w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-xs sm:text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y"
+                  >${escapeHtml(sc.narration)}</textarea>
+                </div>
+
+                ${
+                  sc.previewOpen && previewUrl
+                    ? `<div class="rounded-xl overflow-hidden bg-black border border-white/10 max-h-64 flex items-center justify-center">
+                         <video src="${escapeHtml(previewUrl)}" controls playsinline preload="metadata" class="w-full max-h-64 object-contain"></video>
+                       </div>`
+                    : ''
+                }
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function serializeScenes(sceneArr) {
+        return [...(sceneArr || [])]
+          .map((sc, idx) => ({
+            scene_number: Math.max(1, Number(sc.scene_number) || idx + 1),
+            narration: String(sc.narration || '').trim(),
+            voice_style: VOICE_STYLES.includes(sc.voice_style) ? sc.voice_style : 'Narrator',
+            image_prompt: String(sc.image_prompt || '').trim(),
+            video_clip_url: String(sc.video_clip_url || '').trim(),
+            video_clip_asset_api_url: String(sc.video_clip_asset_api_url || '').trim(),
+            ...(sc.video_clip_asset_id ? { video_clip_asset_id: sc.video_clip_asset_id } : {}),
+          }))
+          .sort((a, b) => a.scene_number - b.scene_number);
+      }
+
+      // =========================================================
       // CREATE PAGE
       // =========================================================
       function initCreateFormDefaults() {
@@ -1855,11 +2160,13 @@
         document.getElementById('create-require-approval').checked = false;
         document.getElementById('create-submit-status').textContent = '';
         state.ui.createChars = [];
+        state.ui.createScenes = [];
       }
 
       function renderCreatePage() {
         renderCastDropdownInto('create-import-cast');
         renderCharactersInto('create');
+        renderScenesInto('create');
       }
 
       // =========================================================
@@ -1912,7 +2219,13 @@
           saveToLibrary: false,
         }));
 
+        state.ui.editScenes = (story.scenes || []).map((sc, sIdx) => ({
+          ...normalizeScene(sc, sIdx),
+          previewOpen: false,
+        }));
+
         renderCharactersInto('edit');
+        renderScenesInto('edit');
 
         // Lazy-load any missing character thumbnails for edit form
         state.ui.editChars.forEach(async (char, idx) => {
@@ -2027,6 +2340,7 @@
 
         renderCastDropdownInto('edit-import-cast');
         renderCharactersInto('edit');
+        renderScenesInto('edit');
       }
 
       // =========================================================
@@ -2190,7 +2504,7 @@
         state.data = { stories: [], castLibrary: [], pendingVideo: {}, config: { approval_mode: 'per_story', upload_hour_mvt: 19 } };
         state.shas = {};
         state.imageCache.clear();
-        state.ui = { view: 'overview', selectedStoryId: null, createChars: [], editChars: [] };
+        state.ui = { view: 'overview', selectedStoryId: null, createChars: [], editChars: [], createScenes: [], editScenes: [], localClipUrls: new Map() };
         document.getElementById('gh-token').value = '';
         document.getElementById('dashboard-screen').classList.add('hidden');
         document.getElementById('auth-screen').classList.remove('hidden');
@@ -2222,11 +2536,26 @@
         await withMutationLock('Saving new story...', async () => {
           saveBtn.disabled = true;
           try {
+            const newStoryId = `story_${Date.now()}`;
             const uploadedChars = await prepareAndUploadCharacters(state.ui.createChars, statusEl);
+
+            // Upload any attached 3D scene .mp4 clips to story-clips-{story_id} release
+            for (let i = 0; i < state.ui.createScenes.length; i++) {
+              const sc = state.ui.createScenes[i];
+              if (sc.file) {
+                statusEl.textContent = `Uploading Scene #${sc.scene_number} .mp4 clip (${i + 1}/${state.ui.createScenes.length})...`;
+                const clipInfo = await GitHubAPI.uploadReleaseClipAsset(newStoryId, sc.scene_number, sc.file);
+                sc.video_clip_url = clipInfo.video_clip_url;
+                sc.video_clip_asset_api_url = clipInfo.video_clip_asset_api_url;
+                sc.video_clip_asset_id = clipInfo.video_clip_asset_id;
+                sc.file = null;
+              }
+            }
+
             statusEl.textContent = 'Saving to stories.json...';
 
             const newStory = normalizeStory({
-              id: `story_${Date.now()}`,
+              id: newStoryId,
               title,
               story: storyText,
               language,
@@ -2238,6 +2567,7 @@
               require_approval: requireApproval,
               status: 'scheduled',
               characters: uploadedChars,
+              scenes: serializeScenes(state.ui.createScenes),
               character_bible: {},
               planned_episodes: [],
               created_at: new Date().toISOString(),
@@ -2310,6 +2640,7 @@
               scheduled_datetime_mvt: schedMvt,
               require_approval: requireApproval,
               characters: updatedChars,
+              scenes: serializeScenes(state.ui.editScenes),
             });
             if (updatedStory.completed_parts < updatedStory.total_parts && updatedStory.status === 'completed') {
               updatedStory.status = 'scheduled';
@@ -2387,6 +2718,7 @@
               await GitHubAPI.putJsonFile('pending_video.json', {}, `Clear pending_video for deleted story ${story.id}`);
               state.data.pendingVideo = {};
             }
+            await GitHubAPI.deleteReleaseByTag(`story-clips-${story.id}`);
             await GitHubAPI.putJsonFile('stories.json', otherStories, `Delete story: ${story.title}`);
             state.data.stories = otherStories;
             showToast(`Deleted "${story.title}".`, 'success');
@@ -2598,6 +2930,134 @@
         });
       }
 
+      async function handleSaveScenesOnly() {
+        const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
+        if (storyIdx < 0) return;
+        const existing = state.data.stories[storyIdx];
+        const btn = document.getElementById('edit-save-scenes-btn');
+
+        await withMutationLock('Saving scenes to stories.json...', async () => {
+          btn.disabled = true;
+          try {
+            const nextStories = [...state.data.stories];
+            nextStories[storyIdx] = normalizeStory({
+              ...existing,
+              scenes: serializeScenes(state.ui.editScenes),
+            });
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Save scenes for ${existing.title}`);
+            state.data.stories = nextStories;
+            await loadStoryIntoEditForm(existing.id);
+            renderApp();
+            showToast('Scenes saved to stories.json.', 'success');
+          } catch (err) {
+            showToast(`Failed to save scenes: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
+      function bindSceneListDelegation(mode) {
+        const listEl = document.getElementById(`${mode}-scenes-list`);
+        const getArr = () => (mode === 'create' ? state.ui.createScenes : state.ui.editScenes);
+
+        listEl.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.index);
+          const sc = getArr()[idx];
+          if (!sc) return;
+          if (e.target.classList.contains('scene-narration-input')) {
+            sc.narration = e.target.value;
+          } else if (e.target.classList.contains('scene-num-input')) {
+            sc.scene_number = Math.max(1, Number(e.target.value) || idx + 1);
+          }
+        });
+
+        listEl.addEventListener('change', async (e) => {
+          const idx = Number(e.target.dataset.index);
+          const sc = getArr()[idx];
+          if (!sc) return;
+
+          if (e.target.classList.contains('scene-voice-select')) {
+            sc.voice_style = e.target.value;
+          } else if (e.target.classList.contains('scene-file-input')) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+
+            const localKey = `${mode}:${idx}:${sc.scene_number}`;
+            const prevUrl = state.ui.localClipUrls.get(localKey);
+            if (prevUrl) URL.revokeObjectURL(prevUrl);
+            state.ui.localClipUrls.set(localKey, URL.createObjectURL(file));
+
+            if (mode === 'create') {
+              sc.file = file;
+              sc.previewOpen = true;
+              renderScenesInto('create');
+              showToast(`Clip attached for Scene #${sc.scene_number}. It will upload when you click Save Story.`, 'info', 3000);
+              return;
+            }
+
+            // In edit mode, immediately upload to GitHub Release story-clips-{story_id} and update stories.json
+            const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
+            if (storyIdx < 0) return;
+            const story = state.data.stories[storyIdx];
+
+            await withMutationLock(`Uploading Scene #${sc.scene_number} clip...`, async () => {
+              try {
+                showToast(`Uploading ${file.name} for Scene #${sc.scene_number}...`, 'info', 3000);
+                const clipInfo = await GitHubAPI.uploadReleaseClipAsset(story.id, sc.scene_number, file);
+                sc.video_clip_url = clipInfo.video_clip_url;
+                sc.video_clip_asset_api_url = clipInfo.video_clip_asset_api_url;
+                sc.video_clip_asset_id = clipInfo.video_clip_asset_id;
+                sc.file = null;
+                sc.previewOpen = true;
+
+                const nextStories = [...state.data.stories];
+                nextStories[storyIdx] = normalizeStory({
+                  ...story,
+                  scenes: serializeScenes(state.ui.editScenes),
+                });
+                await GitHubAPI.putJsonFile(
+                  'stories.json',
+                  nextStories,
+                  `Upload ${clipInfo.asset_name} for ${story.title}`
+                );
+                state.data.stories = nextStories;
+                renderScenesInto('edit');
+                showToast(`Scene #${sc.scene_number} clip ready (${clipInfo.asset_name})!`, 'success');
+              } catch (err) {
+                showToast(`Clip upload failed: ${err.message}`, 'error', 6000);
+              }
+            });
+          }
+        });
+
+        listEl.addEventListener('click', (e) => {
+          const removeBtn = e.target.closest('.scene-remove-btn');
+          if (removeBtn) {
+            const idx = Number(removeBtn.dataset.index);
+            getArr().splice(idx, 1);
+            renderScenesInto(mode);
+            return;
+          }
+          const previewBtn = e.target.closest('.scene-preview-toggle-btn');
+          if (previewBtn) {
+            const idx = Number(previewBtn.dataset.index);
+            const sc = getArr()[idx];
+            if (sc) {
+              sc.previewOpen = !sc.previewOpen;
+              renderScenesInto(mode);
+            }
+          }
+        });
+
+        document.getElementById(`${mode}-add-scene-btn`).addEventListener('click', () => {
+          const arr = getArr();
+          const nextNum = arr.reduce((max, s) => Math.max(max, Number(s.scene_number) || 0), 0) + 1;
+          arr.push(normalizeScene({ scene_number: nextNum }, arr.length));
+          renderScenesInto(mode);
+        });
+      }
+
       // =========================================================
       // EVENT BINDING
       // =========================================================
@@ -2746,10 +3206,15 @@
           document.getElementById(`${mode}-schedule-mvt`).addEventListener('input', (e) => {
             document.getElementById(`${mode}-schedule-utc-hint`).textContent = formatMvtToUtcLabel(e.target.value);
           });
+          document.getElementById(`${mode}-duration-minutes`).addEventListener('change', () => {
+            renderScenesInto(mode);
+          });
           bindCharListDelegation(mode);
+          bindSceneListDelegation(mode);
         }
 
         // Forms & Story Admin buttons
+        document.getElementById('edit-save-scenes-btn').addEventListener('click', handleSaveScenesOnly);
         document.getElementById('create-story-form').addEventListener('submit', handleCreateStory);
         document.getElementById('edit-story-form').addEventListener('submit', handleSaveStoryChanges);
         document.getElementById('story-generate-now-btn').addEventListener('click', handleGenerateStoryNow);

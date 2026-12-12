@@ -461,11 +461,21 @@ def _normalize_scene_list(
     return clean_scenes
 
 
+def target_scene_count(duration_minutes: float) -> int:
+    """Calculate target scene count from duration_minutes (1.5->10, 2->12, else d*5)."""
+    d = float(duration_minutes or 10)
+    if abs(d - 1.5) < 0.05:
+        return 10
+    if abs(d - 2.0) < 0.05:
+        return 12
+    return max(6, int(round(d * 5)))
+
+
 def _plan_short_form_episodes(
     client: genai.Client,
     story: dict[str, Any],
     total_parts: int,
-    duration_minutes: int,
+    duration_minutes: float,
 ) -> dict[str, Any]:
     """Single-pass planner for short-form (< 5 min) 1..7 part episodes."""
     title = str(story.get("title") or "Untitled Story").strip()
@@ -477,11 +487,11 @@ def _plan_short_form_episodes(
 
     contents, char_block = _build_character_context(characters)
     framing_label = "16:9 widescreen cinematic shot" if aspect_ratio == "16:9" else "Vertical 9:16 cinematic shot"
-    target_scenes = max(6, duration_minutes * 5)
+    target_scenes = target_scene_count(duration_minutes)
     part_instruction = (
-        f"Create a complete 1-part standalone short film (1 episode, {target_scenes} to {target_scenes + 2} scenes, ~75s total)."
+        f"Create a complete 1-part standalone short film (1 episode, {target_scenes} to {target_scenes + 2} scenes)."
         if total_parts == 1
-        else f"Split the story into a complete {total_parts}-episode arc (part_number 1 through {total_parts}). Each episode should have {target_scenes} to {target_scenes + 2} scenes (~75 seconds) and end on a cliffhanger (with Part {total_parts} delivering the finale)."
+        else f"Split the story into a complete {total_parts}-episode arc (part_number 1 through {total_parts}). Each episode should have {target_scenes} to {target_scenes + 2} scenes and end on a cliffhanger (with Part {total_parts} delivering the finale)."
     )
 
     planning_prompt = f"""
@@ -502,6 +512,7 @@ TASK:
 1. Build a strict `character_bible` in English locking each character's exact visual identity (species/age/face/feathers/hair/outfit/lighting style). If a reference photo is attached, describe them faithfully so AI image generation keeps them consistent across every scene.
 2. {part_instruction}
 3. Write `episode_title`, `description`, and every scene's `narration` in **{language}** (proper script, e.g. Thaana for Dhivehi).
+   CRITICAL SCRIPT PRESERVATION: If the story contains Dhivehi narration or dialogue (or a detailed scene-by-scene script), keep 100% of the exact original Dhivehi narration/dialogue word-for-word in Thaana script without translating, paraphrasing, or rewriting it.
 4. Write every scene's `image_prompt` in **English** starting with "{framing_label}", embedding the EXACT locked visual description from `character_bible` for every character in the scene (no text/watermarks inside images).
 5. Each scene's `voice_style` MUST be one of: "Male Deep", "Male Young", "Female Warm", "Female Dramatic", "Narrator".
 
@@ -584,7 +595,7 @@ def _plan_long_form_episode(
     story: dict[str, Any],
     part_number: int,
     total_parts: int,
-    duration_minutes: int,
+    duration_minutes: float,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """2-stage planner for >=5 min videos: 5-chapter outline, then expand each chapter into 9-10 scenes."""
     title = str(story.get("title") or "Untitled Story").strip()
@@ -594,7 +605,7 @@ def _plan_long_form_episode(
     characters = story.get("characters") if isinstance(story.get("characters"), list) else []
     framing_label = "16:9 widescreen cinematic shot" if aspect_ratio == "16:9" else "Vertical 9:16 cinematic shot"
 
-    target_scenes = duration_minutes * 5
+    target_scenes = target_scene_count(duration_minutes)
     scenes_per_chapter = max(5, round(target_scenes / 5))
     min_ch_scenes = max(4, scenes_per_chapter - 1) if duration_minutes >= 10 else scenes_per_chapter
 
@@ -685,6 +696,7 @@ Beats & Summary: {ch_summary}
 TASK:
 Expand this chapter into {min_ch_scenes} to {scenes_per_chapter} detailed cinematic scenes (~12-15 seconds of narration/dialogue per scene, ~28-36 words each in **{language}**).
 - Include rich storytelling, expressive character dialogue, and smooth visual transitions.
+- CRITICAL SCRIPT PRESERVATION: If the story reference contains Dhivehi narration or dialogue for this chapter, keep 100% of that exact Dhivehi narration/dialogue word-for-word in Thaana script without translating, paraphrasing, or rewriting it.
 - Write every `narration` in **{language}** (proper script, e.g. Thaana for Dhivehi).
 - Write every `image_prompt` in **English** starting with "{framing_label}", embedding the EXACT locked visual descriptions from `character_bible` for all characters visible in that shot (no text/watermarks in image).
 - `voice_style` MUST be one of: "Male Deep", "Male Young", "Female Warm", "Female Dramatic", "Narrator".
@@ -728,15 +740,108 @@ Return ONLY valid JSON:
     return character_bible, episode_obj
 
 
+def _fill_missing_image_prompts(
+    client: genai.Client,
+    story: dict[str, Any],
+    scenes: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """For user-provided scenes that lack both video_clip_url and image_prompt, generate English visual prompts only."""
+    missing = [
+        (i, sc)
+        for i, sc in enumerate(scenes)
+        if not sc.get("video_clip_url") and not sc.get("video_clip_asset_api_url") and not sc.get("image_prompt")
+    ]
+    if not missing:
+        return scenes
+
+    title = str(story.get("title") or "MiniMovie").strip()
+    aspect_ratio = "16:9" if str(story.get("aspect_ratio") or "").strip() == "16:9" else "9:16"
+    framing_label = "16:9 widescreen cinematic shot" if aspect_ratio == "16:9" else "Vertical 9:16 cinematic shot"
+    _, char_block = _build_character_context(story.get("characters") or [])
+
+    items_text = "\n".join(
+        f"- index {i}: narration={sc.get('narration', '')}" for i, sc in missing
+    )
+    prompt = f"""
+You are a visual director creating English image generation prompts for scenes in "{title}" ({aspect_ratio}).
+CAST:
+{char_block}
+
+For each scene index below, write a rich English `image_prompt` starting with "{framing_label}" that illustrates its narration (no text/watermarks in image). Do NOT return narration.
+SCENES:
+{items_text}
+
+Return ONLY valid JSON:
+{{"prompts": [{{"index": 0, "image_prompt": "{framing_label}, ..."}}]}}
+""".strip()
+
+    try:
+        data = generate_json_with_fallback(
+            client,
+            prompt,
+            types.GenerateContentConfig(response_mime_type="application/json", temperature=0.5),
+            label="missing scene image prompts",
+        )
+        for entry in (data or {}).get("prompts") or []:
+            idx = entry.get("index")
+            p_txt = str(entry.get("image_prompt") or "").strip()
+            if isinstance(idx, int) and 0 <= idx < len(scenes) and p_txt:
+                scenes[idx]["image_prompt"] = p_txt
+    except Exception as exc:  # noqa: BLE001
+        print(f"[planner] Warning filling missing image prompts ({exc}); using framing fallback.")
+
+    for i, sc in missing:
+        if not scenes[i].get("image_prompt"):
+            scenes[i]["image_prompt"] = f"{framing_label}, cinematic 3D animated scene for {title}, warm lighting, 8k photorealistic"
+    return scenes
+
+
 def ensure_next_episode_planned(
     client: genai.Client,
     story: dict[str, Any],
     stories: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """Ensure the next unposted episode for story is planned (short-form or 2-stage long-form)."""
-    duration_minutes = max(1, int(story.get("duration_minutes") or 10))
+    """Ensure the next unposted episode for story is planned (respecting custom story.scenes first)."""
+    duration_minutes = max(0.5, float(story.get("duration_minutes") or 10))
     total_parts = max(1, min(7, int(story.get("total_parts") or 1)))
-    target_scenes = duration_minutes * 5
+    target_scenes = target_scene_count(duration_minutes)
+
+    # If the user supplied custom scenes (with exact narration and/or uploaded 3D .mp4 clips), preserve them 100%!
+    user_scenes = story.get("scenes")
+    if isinstance(user_scenes, list) and len(user_scenes) > 0:
+        sorted_scenes = sorted(
+            [dict(sc) for sc in user_scenes if isinstance(sc, dict)],
+            key=lambda s: int(s.get("scene_number") or 0),
+        )
+        sorted_scenes = _fill_missing_image_prompts(client, story, sorted_scenes)
+        story["scenes"] = sorted_scenes
+
+        existing_eps = story.get("planned_episodes") if isinstance(story.get("planned_episodes"), list) else []
+        existing_posted = {
+            ep.get("part_number"): bool(ep.get("posted", False))
+            for ep in existing_eps
+            if isinstance(ep, dict) and ep.get("part_number") is not None
+        }
+        title_base = str(story.get("title") or "MiniMovie").strip()
+        episodes = []
+        for p in range(1, total_parts + 1):
+            episodes.append(
+                {
+                    "part_number": p,
+                    "episode_title": title_base if total_parts == 1 else f"{title_base} - Part {p}",
+                    "description": title_base,
+                    "tags": ["MiniMovie", "3DAnimation"],
+                    "posted": existing_posted.get(p, False),
+                    "scenes": sorted_scenes,
+                }
+            )
+        story["planned_episodes"] = episodes
+        story["total_parts"] = total_parts
+        story["completed_parts"] = sum(1 for ep in episodes if ep.get("posted") is True)
+        uploader.save_json("stories.json", stories)
+        next_ep = next((ep for ep in episodes if not ep.get("posted", False)), None)
+        print(f"[series] Using {len(sorted_scenes)} user-defined scene(s) directly from story '{title_base}'.")
+        return story, next_ep
 
     if duration_minutes < 5:
         existing_eps = story.get("planned_episodes")
@@ -920,25 +1025,6 @@ def _synthesize_gemini_tts(
     return probe_audio_duration(output_mp3)
 
 
-def _translate_scene_to_english(client: genai.Client, text: str) -> str:
-    """Translate Dhivehi narration into natural spoken English for fallback TTS."""
-    prompt = (
-        "Translate the following Dhivehi story narration into natural, vivid spoken English "
-        "(1-2 concise sentences suitable for voiceover). Return ONLY JSON {\"english\": \"...\"}:\n\n"
-        f"{text}"
-    )
-    data = generate_json_with_fallback(
-        client,
-        prompt,
-        types.GenerateContentConfig(response_mime_type="application/json", temperature=0.3),
-        label="Dhivehi-to-English TTS fallback",
-    )
-    translated = str((data or {}).get("english") or "").strip()
-    if not translated:
-        raise RuntimeError("English fallback translation returned empty text.")
-    return translated
-
-
 def generate_voiceover_mp3(
     text: str,
     language: str,
@@ -946,7 +1032,7 @@ def generate_voiceover_mp3(
     output_mp3: Path,
     client: genai.Client | None = None,
 ) -> float:
-    """Generate scene MP3 voiceover via edge-tts (with Dhivehi sanitization & Gemini TTS/English fallbacks)."""
+    """Generate scene MP3 voiceover via edge-tts or Gemini native TTS (never translating Dhivehi to English)."""
     voice = resolve_voice(language, voice_style)
     is_dhivehi = voice.startswith("dv-MV") or str(language or "").strip().lower() == "dhivehi"
     last_err: Exception | None = None
@@ -965,24 +1051,21 @@ def generate_voiceover_mp3(
                     if attempt == 1:
                         time.sleep(1.0)
 
-            # Never pass Thaana script to an English edge-tts voice; try Gemini native audio TTS first
+            # Never translate Dhivehi to English or pass Thaana to an English edge-tts voice; use Gemini native TTS
             if client is not None and not _GEMINI_TTS_UNAVAILABLE:
-                try:
-                    print(f"[tts] Falling back to {GEMINI_TTS_MODEL} for Dhivehi audio...")
-                    return _synthesize_gemini_tts(client, text, voice_style, output_mp3)
-                except Exception as exc:  # noqa: BLE001
-                    last_err = exc
-                    print(f"[tts] Gemini TTS fallback failed: {exc}")
+                gemini_waits = [5, 15, 30]
+                for g_attempt in range(1, 4):
+                    try:
+                        print(f"[tts] Synthesizing exact Dhivehi via {GEMINI_TTS_MODEL} (attempt {g_attempt}/3)...")
+                        return _synthesize_gemini_tts(client, text, voice_style, output_mp3)
+                    except Exception as exc:  # noqa: BLE001
+                        last_err = exc
+                        print(f"[tts] Gemini TTS attempt {g_attempt}/3 failed: {exc}")
+                        if _GEMINI_TTS_UNAVAILABLE or g_attempt == 3:
+                            break
+                        time.sleep(gemini_waits[g_attempt - 1])
 
-            # Final fallback: translate Dhivehi narration to natural English and synthesize with en-GB-RyanNeural
-            if client is not None:
-                print("[tts] Translating Dhivehi scene to English for en-GB-RyanNeural fallback...")
-                english_text = _translate_scene_to_english(client, text)
-                asyncio.run(_synthesize_edge_tts(english_text, "en-GB-RyanNeural", output_mp3))
-                if output_mp3.is_file() and output_mp3.stat().st_size > 0:
-                    return probe_audio_duration(output_mp3)
-
-            raise RuntimeError(f"Dhivehi TTS failed across edge-tts and fallbacks: {last_err}")
+            raise RuntimeError(f"True Dhivehi TTS failed across edge-tts and {GEMINI_TTS_MODEL}: {last_err}")
 
         fallback_voice = VOICE_MAP_BY_LANGUAGE["English"].get(voice_style, VOICE_MAP_BY_LANGUAGE["English"][DEFAULT_VOICE_STYLE])
         for attempt in range(1, 4):
@@ -1060,6 +1143,98 @@ def generate_scene_image(
     _create_fallback_scene_image(output_path, scene_idx, width, height)
 
 
+def download_scene_video_clip(scene: dict[str, Any], dest_path: Path) -> bool:
+    """Download an uploaded scene .mp4 clip from GitHub Release asset URL (private/public)."""
+    asset_api_url = str(scene.get("video_clip_asset_api_url") or "").strip()
+    clip_url = str(scene.get("video_clip_url") or "").strip()
+    gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
+
+    attempts: list[tuple[str, dict[str, str]]] = []
+    if asset_api_url and gh_token:
+        attempts.append((asset_api_url, uploader.github_headers(gh_token, accept="application/octet-stream")))
+    if clip_url:
+        headers = {"Authorization": f"Bearer {gh_token}"} if gh_token else {}
+        attempts.append((clip_url, headers))
+
+    for url, headers in attempts:
+        try:
+            print(f"[clip] Downloading uploaded 3D scene clip from {url}...")
+            with requests.get(url, headers=headers, stream=True, timeout=180, allow_redirects=True) as resp:
+                resp.raise_for_status()
+                with dest_path.open("wb") as fh:
+                    for chunk in resp.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            fh.write(chunk)
+            if dest_path.is_file() and dest_path.stat().st_size > 0:
+                return True
+        except Exception as exc:  # noqa: BLE001
+            print(f"[clip] Download attempt failed: {exc}")
+    return False
+
+
+def render_uploaded_video_clip(
+    clip_path: Path,
+    audio_path: Path,
+    duration_sec: float,
+    output_mp4: Path,
+    width: int,
+    height: int,
+) -> None:
+    """Loop or smoothly speed-adjust an uploaded 3D .mp4 clip to match its voiceover audio duration."""
+    fps = 24
+    target_dur = duration_sec + 0.45
+    src_dur = probe_audio_duration(clip_path)
+    ratio = target_dur / max(src_dur, 0.5)
+
+    base_scale = (
+        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height},"
+        f"fps={fps},format=yuv420p"
+    )
+
+    cmd = ["ffmpeg", "-y"]
+    if 0.7 <= ratio <= 1.4:
+        vf_filter = f"setpts={ratio:.6f}*PTS,{base_scale}"
+        cmd.extend(["-i", str(clip_path)])
+    elif src_dur < target_dur:
+        vf_filter = base_scale
+        cmd.extend(["-stream_loop", "-1", "-i", str(clip_path)])
+    else:
+        vf_filter = base_scale
+        cmd.extend(["-i", str(clip_path)])
+
+    cmd.extend(
+        [
+            "-i",
+            str(audio_path),
+            "-filter_complex",
+            f"[0:v]{vf_filter}[v];[1:a]apad=whole_dur={target_dur:.3f}[a]",
+            "-map",
+            "[v]",
+            "-map",
+            "[a]",
+            "-t",
+            f"{target_dur:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "23",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-ar",
+            "44100",
+            "-ac",
+            "2",
+            str(output_mp4),
+        ]
+    )
+    subprocess.run(cmd, check=True)
+
+
 def render_scene_clip(
     image_path: Path,
     audio_path: Path,
@@ -1072,7 +1247,7 @@ def render_scene_clip(
 ) -> None:
     """Render one scene MP4 with smooth slow zoom-in (zoompan) matching its audio duration."""
     fps = 24
-    clip_duration = duration_sec + 0.25
+    clip_duration = duration_sec + 0.45
     total_frames = max(int(round(clip_duration * fps)), 36)
 
     vf_filter = (
@@ -1091,8 +1266,12 @@ def render_scene_clip(
         str(image_path),
         "-i",
         str(audio_path),
-        "-vf",
-        vf_filter,
+        "-filter_complex",
+        f"[0:v]{vf_filter}[v];[1:a]apad=whole_dur={clip_duration:.3f}[a]",
+        "-map",
+        "[v]",
+        "-map",
+        "[a]",
         "-t",
         f"{clip_duration:.3f}",
         "-c:v",
@@ -1109,38 +1288,130 @@ def render_scene_clip(
         "44100",
         "-ac",
         "2",
-        "-shortest",
         str(output_mp4),
     ]
     subprocess.run(cmd, check=True)
 
 
-def concatenate_scenes(scene_mp4s: list[Path], output_video: Path, work_dir: Path) -> None:
-    """Concatenate rendered scene MP4 clips cleanly into final episode.mp4."""
-    concat_list = work_dir / "concat.txt"
-    lines = [f"file '{p.resolve().as_posix()}'" for p in scene_mp4s]
-    concat_list.write_text("\n".join(lines) + "\n", encoding="utf-8")
+def _xfade_batch(clips: list[Path], output_path: Path, work_dir: Path, fade_duration: float = 0.4) -> None:
+    """Crossfade a batch of <= 12 scene clips using ffmpeg xfade + acrossfade."""
+    if len(clips) == 1:
+        shutil.copyfile(clips[0], output_path)
+        return
+
+    durations = [probe_audio_duration(c) for c in clips]
+    inputs: list[str] = []
+    for c in clips:
+        inputs.extend(["-i", str(c)])
+
+    filter_parts: list[str] = []
+    current_v = "[0:v]"
+    current_a = "[0:a]"
+    cumulative = durations[0]
+
+    for i in range(1, len(clips)):
+        offset = max(0.0, cumulative - fade_duration)
+        out_v = f"[v{i}]"
+        out_a = f"[a{i}]"
+        filter_parts.append(
+            f"{current_v}[{i}:v]xfade=transition=fade:duration={fade_duration:.2f}:offset={offset:.3f}{out_v}"
+        )
+        filter_parts.append(
+            f"{current_a}[{i}:a]acrossfade=d={fade_duration:.2f}:c1=tri:c2=tri{out_a}"
+        )
+        current_v = out_v
+        current_a = out_a
+        cumulative = offset + durations[i]
+
+    script_file = work_dir / f"xfade_{output_path.stem}.txt"
+    script_file.write_text(";\n".join(filter_parts), encoding="utf-8")
 
     cmd = [
         "ffmpeg",
         "-y",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        str(concat_list),
+        *inputs,
+        "-filter_complex_script",
+        str(script_file),
+        "-map",
+        current_v,
+        "-map",
+        current_a,
         "-c:v",
-        "copy",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "23",
+        "-pix_fmt",
+        "yuv420p",
         "-c:a",
         "aac",
         "-b:a",
         "128k",
+        "-ar",
+        "44100",
+        "-ac",
+        "2",
         "-movflags",
         "+faststart",
-        str(output_video),
+        str(output_path),
     ]
     subprocess.run(cmd, check=True)
+
+
+def concatenate_scenes(scene_mp4s: list[Path], output_video: Path, work_dir: Path, fade_duration: float = 0.4) -> None:
+    """Concatenate rendered scene MP4 clips with smooth 0.4s xfade crossfade transitions into episode.mp4."""
+    if not scene_mp4s:
+        raise RuntimeError("No scene MP4 clips to concatenate.")
+
+    if len(scene_mp4s) == 1:
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", str(scene_mp4s[0]), "-c", "copy", "-movflags", "+faststart", str(output_video)],
+            check=True,
+        )
+        return
+
+    try:
+        if len(scene_mp4s) <= 12:
+            _xfade_batch(scene_mp4s, output_video, work_dir, fade_duration=fade_duration)
+            return
+
+        # Batch in chunks of 10 so large 50-scene renders never exceed GitHub runner memory
+        batch_outputs: list[Path] = []
+        chunk_size = 10
+        for b_idx, start in enumerate(range(0, len(scene_mp4s), chunk_size)):
+            chunk = scene_mp4s[start : start + chunk_size]
+            batch_out = work_dir / f"batch_{b_idx:02d}.mp4"
+            _xfade_batch(chunk, batch_out, work_dir, fade_duration=fade_duration)
+            batch_outputs.append(batch_out)
+        _xfade_batch(batch_outputs, output_video, work_dir, fade_duration=fade_duration)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[render] Warning: xfade failed ({exc}); falling back to concat demuxer.")
+        concat_list = work_dir / "concat.txt"
+        lines = [f"file '{p.resolve().as_posix()}'" for p in scene_mp4s]
+        concat_list.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(concat_list),
+                "-c:v",
+                "copy",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "128k",
+                "-movflags",
+                "+faststart",
+                str(output_video),
+            ],
+            check=True,
+        )
 
 
 def upload_pending_release(
@@ -1225,7 +1496,7 @@ def main() -> int:
 
     part_number = int(next_ep.get("part_number", 1))
     total_parts = int(story.get("total_parts") or 1)
-    duration_minutes = max(1, int(story.get("duration_minutes") or 10))
+    duration_minutes = max(0.5, float(story.get("duration_minutes") or 10))
     language = str(story.get("language") or "English").strip()
     aspect_ratio = str(story.get("aspect_ratio") or "9:16").strip()
     width, height, zoom_w, zoom_h = resolve_dimensions(aspect_ratio)
@@ -1254,18 +1525,27 @@ def main() -> int:
             narration = str(scene.get("narration") or "").strip()
             voice_style = str(scene.get("voice_style") or DEFAULT_VOICE_STYLE).strip()
             image_prompt = str(scene.get("image_prompt") or "").strip()
+            has_uploaded_clip = bool(scene.get("video_clip_url") or scene.get("video_clip_asset_api_url"))
 
             img_path = work_dir / f"scene_{idx:02d}.jpg"
+            raw_clip_path = work_dir / f"scene_{idx:02d}_raw.mp4"
             mp3_path = work_dir / f"scene_{idx:02d}.mp3"
             mp4_path = work_dir / f"scene_{idx:02d}.mp4"
 
             duration = generate_voiceover_mp3(narration, language, voice_style, mp3_path, client=client)
-            generate_scene_image(image_prompt, img_path, idx, base_seed + idx * 17, width, height)
-            render_scene_clip(img_path, mp3_path, duration, mp4_path, width, height, zoom_w, zoom_h)
+
+            used_uploaded_clip = False
+            if has_uploaded_clip and download_scene_video_clip(scene, raw_clip_path):
+                render_uploaded_video_clip(raw_clip_path, mp3_path, duration, mp4_path, width, height)
+                used_uploaded_clip = True
+            else:
+                generate_scene_image(image_prompt, img_path, idx, base_seed + idx * 17, width, height)
+                render_scene_clip(img_path, mp3_path, duration, mp4_path, width, height, zoom_w, zoom_h)
+
             scene_mp4s.append(mp4_path)
 
-            if idx < len(scenes):
-                time.sleep(1.5)
+            if not used_uploaded_clip and idx < len(scenes):
+                time.sleep(3.0)
 
         concatenate_scenes(scene_mp4s, output_episode, work_dir)
         print(f"[render] Built {output_episode} ({output_episode.stat().st_size} bytes).")
