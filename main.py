@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import io
 import json
 import os
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import wave
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -26,9 +28,11 @@ import uploader
 
 ROOT_DIR = uploader.ROOT_DIR
 MODEL_NAME = "gemini-3.5-flash-lite"
+GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
 MVT_TZ = timezone(timedelta(hours=5))
 
 _ACTIVE_MODEL: str | None = None
+_GEMINI_TTS_UNAVAILABLE: bool = False
 
 VOICE_MAP_BY_LANGUAGE: dict[str, dict[str, str]] = {
     "English": {
@@ -41,8 +45,8 @@ VOICE_MAP_BY_LANGUAGE: dict[str, dict[str, str]] = {
     "Dhivehi": {
         "Male Deep": "dv-MV-ReehanNeural",
         "Male Young": "dv-MV-ReehanNeural",
-        "Female Warm": "dv-MV-NashfaNeural",
-        "Female Dramatic": "dv-MV-NashfaNeural",
+        "Female Warm": "dv-MV-FathimathNeural",
+        "Female Dramatic": "dv-MV-FathimathNeural",
         "Narrator": "dv-MV-ReehanNeural",
     },
     "Hindi": {
@@ -819,23 +823,181 @@ def probe_audio_duration(audio_path: Path) -> float:
     return max(duration, 1.5)
 
 
-def generate_voiceover_mp3(text: str, language: str, voice_style: str, output_mp3: Path) -> float:
-    """Generate scene MP3 voiceover via edge-tts and return its duration in seconds."""
+def sanitize_dhivehi_tts_text(text: str) -> str:
+    """Strip unsupported symbols/emojis and replace English punctuation with clean spaces for dv-MV voices."""
+    # Replace common ASCII/English punctuation, quotes, dashes, brackets, and newlines with spaces
+    cleaned = re.sub(r"[\r\n\t\"'`.,;:!?()\[\]{}<>/\\|~@#$%^&*_+=–—-]+", " ", str(text or ""))
+    # Keep only Thaana (\u0780-\u07B1), basic ASCII letters/digits, and spaces (strips emojis & symbols)
+    cleaned = re.sub(r"[^\u0780-\u07B1A-Za-z0-9 ]+", " ", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned or "ވާހަކަ ކުރިއަށް ދެއެވެ"
+
+
+def _synthesize_gemini_tts(
+    client: genai.Client,
+    text: str,
+    voice_style: str,
+    output_mp3: Path,
+) -> float:
+    """Synthesize Dhivehi audio directly via gemini-2.5-flash-preview-tts (response_modalities=['AUDIO'])."""
+    global _GEMINI_TTS_UNAVAILABLE
+
+    voice_name = "Aoede" if "female" in voice_style.lower() else "Puck"
+    prompt = f"Read the following Dhivehi narration naturally and clearly:\n\n{text}"
+
+    try:
+        resp = client.models.generate_content(
+            model=GEMINI_TTS_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_modalities=["AUDIO"],
+                speech_config=types.SpeechConfig(
+                    voice_config=types.VoiceConfig(
+                        prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name)
+                    )
+                ),
+            ),
+        )
+    except Exception as exc:  # noqa: BLE001
+        is_404, is_503 = _is_unavailable_or_404(exc)
+        msg = str(exc).upper()
+        if is_404 or "429" in msg or "RESOURCE_EXHAUSTED" in msg or (is_503 and "QUOTA" in msg):
+            _GEMINI_TTS_UNAVAILABLE = True
+        raise
+
+    audio_bytes: bytes | None = None
+    mime_type = ""
+    for cand in getattr(resp, "candidates", None) or []:
+        content = getattr(cand, "content", None)
+        for part in getattr(content, "parts", None) or []:
+            inline = getattr(part, "inline_data", None)
+            if inline and getattr(inline, "data", None):
+                raw_data = inline.data
+                audio_bytes = raw_data if isinstance(raw_data, (bytes, bytearray)) else base64.b64decode(raw_data)
+                mime_type = str(getattr(inline, "mime_type", "") or "").lower()
+                break
+        if audio_bytes:
+            break
+
+    if not audio_bytes:
+        raise RuntimeError(f"{GEMINI_TTS_MODEL} returned no audio payload.")
+
+    tmp_audio: Path | None = None
+    try:
+        if "mp3" in mime_type or "mpeg" in mime_type:
+            output_mp3.write_bytes(audio_bytes)
+        elif "pcm" in mime_type or "l16" in mime_type or not mime_type:
+            rate_match = re.search(r"rate=(\d+)", mime_type)
+            sample_rate = int(rate_match.group(1)) if rate_match else 24000
+            tmp_audio = output_mp3.with_suffix(".wav")
+            with wave.open(str(tmp_audio), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(sample_rate)
+                wf.writeframes(audio_bytes)
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(tmp_audio), "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", str(output_mp3)],
+                check=True,
+                capture_output=True,
+            )
+        else:
+            ext = ".wav" if "wav" in mime_type else ".audio"
+            tmp_audio = output_mp3.with_suffix(ext)
+            tmp_audio.write_bytes(audio_bytes)
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(tmp_audio), "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", str(output_mp3)],
+                check=True,
+                capture_output=True,
+            )
+    finally:
+        if tmp_audio and tmp_audio.exists():
+            tmp_audio.unlink()
+
+    if not output_mp3.is_file() or output_mp3.stat().st_size == 0:
+        raise RuntimeError(f"{GEMINI_TTS_MODEL} produced an empty MP3 file.")
+
+    print(f"[tts] Succeeded using Gemini TTS ({GEMINI_TTS_MODEL}, voice={voice_name}).")
+    return probe_audio_duration(output_mp3)
+
+
+def _translate_scene_to_english(client: genai.Client, text: str) -> str:
+    """Translate Dhivehi narration into natural spoken English for fallback TTS."""
+    prompt = (
+        "Translate the following Dhivehi story narration into natural, vivid spoken English "
+        "(1-2 concise sentences suitable for voiceover). Return ONLY JSON {\"english\": \"...\"}:\n\n"
+        f"{text}"
+    )
+    data = generate_json_with_fallback(
+        client,
+        prompt,
+        types.GenerateContentConfig(response_mime_type="application/json", temperature=0.3),
+        label="Dhivehi-to-English TTS fallback",
+    )
+    translated = str((data or {}).get("english") or "").strip()
+    if not translated:
+        raise RuntimeError("English fallback translation returned empty text.")
+    return translated
+
+
+def generate_voiceover_mp3(
+    text: str,
+    language: str,
+    voice_style: str,
+    output_mp3: Path,
+    client: genai.Client | None = None,
+) -> float:
+    """Generate scene MP3 voiceover via edge-tts (with Dhivehi sanitization & Gemini TTS/English fallbacks)."""
     voice = resolve_voice(language, voice_style)
-    fallback_voice = VOICE_MAP_BY_LANGUAGE["English"].get(voice_style, VOICE_MAP_BY_LANGUAGE["English"][DEFAULT_VOICE_STYLE])
+    is_dhivehi = voice.startswith("dv-MV") or str(language or "").strip().lower() == "dhivehi"
     last_err: Exception | None = None
 
-    for attempt in range(1, 4):
-        chosen_voice = voice if attempt <= 2 else fallback_voice
-        try:
-            asyncio.run(_synthesize_edge_tts(text, chosen_voice, output_mp3))
-            if output_mp3.is_file() and output_mp3.stat().st_size > 0:
-                return probe_audio_duration(output_mp3)
-        except Exception as exc:  # noqa: BLE001
-            last_err = exc
-            print(f"[tts] Attempt {attempt}/3 failed ({chosen_voice}): {exc}")
-            time.sleep(2 * attempt)
-    raise RuntimeError(f"edge-tts failed after 3 attempts: {last_err}")
+    try:
+        if is_dhivehi:
+            tts_text = sanitize_dhivehi_tts_text(text)
+            for attempt in range(1, 3):
+                try:
+                    asyncio.run(_synthesize_edge_tts(tts_text, voice, output_mp3))
+                    if output_mp3.is_file() and output_mp3.stat().st_size > 0:
+                        return probe_audio_duration(output_mp3)
+                except Exception as exc:  # noqa: BLE001
+                    last_err = exc
+                    print(f"[tts] Dhivehi edge-tts attempt {attempt}/2 failed ({voice}): {exc}")
+                    if attempt == 1:
+                        time.sleep(1.0)
+
+            # Never pass Thaana script to an English edge-tts voice; try Gemini native audio TTS first
+            if client is not None and not _GEMINI_TTS_UNAVAILABLE:
+                try:
+                    print(f"[tts] Falling back to {GEMINI_TTS_MODEL} for Dhivehi audio...")
+                    return _synthesize_gemini_tts(client, text, voice_style, output_mp3)
+                except Exception as exc:  # noqa: BLE001
+                    last_err = exc
+                    print(f"[tts] Gemini TTS fallback failed: {exc}")
+
+            # Final fallback: translate Dhivehi narration to natural English and synthesize with en-GB-RyanNeural
+            if client is not None:
+                print("[tts] Translating Dhivehi scene to English for en-GB-RyanNeural fallback...")
+                english_text = _translate_scene_to_english(client, text)
+                asyncio.run(_synthesize_edge_tts(english_text, "en-GB-RyanNeural", output_mp3))
+                if output_mp3.is_file() and output_mp3.stat().st_size > 0:
+                    return probe_audio_duration(output_mp3)
+
+            raise RuntimeError(f"Dhivehi TTS failed across edge-tts and fallbacks: {last_err}")
+
+        fallback_voice = VOICE_MAP_BY_LANGUAGE["English"].get(voice_style, VOICE_MAP_BY_LANGUAGE["English"][DEFAULT_VOICE_STYLE])
+        for attempt in range(1, 4):
+            chosen_voice = voice if attempt <= 2 else fallback_voice
+            try:
+                asyncio.run(_synthesize_edge_tts(text, chosen_voice, output_mp3))
+                if output_mp3.is_file() and output_mp3.stat().st_size > 0:
+                    return probe_audio_duration(output_mp3)
+            except Exception as exc:  # noqa: BLE001
+                last_err = exc
+                print(f"[tts] Attempt {attempt}/3 failed ({chosen_voice}): {exc}")
+                time.sleep(2 * attempt)
+        raise RuntimeError(f"edge-tts failed after 3 attempts: {last_err}")
+    finally:
+        time.sleep(1.0)
 
 
 def _fit_to_target(img: Image.Image, width: int, height: int) -> Image.Image:
@@ -1097,7 +1259,7 @@ def main() -> int:
             mp3_path = work_dir / f"scene_{idx:02d}.mp3"
             mp4_path = work_dir / f"scene_{idx:02d}.mp4"
 
-            duration = generate_voiceover_mp3(narration, language, voice_style, mp3_path)
+            duration = generate_voiceover_mp3(narration, language, voice_style, mp3_path, client=client)
             generate_scene_image(image_prompt, img_path, idx, base_seed + idx * 17, width, height)
             render_scene_clip(img_path, mp3_path, duration, mp4_path, width, height, zoom_w, zoom_h)
             scene_mp4s.append(mp4_path)
