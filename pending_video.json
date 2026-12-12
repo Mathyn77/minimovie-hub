@@ -1,21 +1,20 @@
 {
-  "story_id": "story_1797066131271",
-  "series_title": "ހުތުރު ފިޔަކެއް",
+  "story_id": "story_1797076596434",
+  "series_title": "THE UGLY DUCKLING – PART 1",
   "part_number": 1,
-  "title": "ހުތުރު ފިޔަކެއް",
-  "description": "ތަފާތުވުމަކީ ގޯސްކަމެއް ނޫންކަން އަންގައިދޭ، ހިތްގައިމު 3ޑީ އެނިމޭޓެޑް ކުރު ފިލްމެއް 'ހުތުރު ފިޔަކެއް'. ކުޑަކުދިންނާއި އާއިލާތަކަށް ކަމުދާނެ ފަދަ ރީތި ވާހަކައެއް!\n\n#MiniMovie #TheUglyDuckling #DhivehiCartoon #FamilyMovie",
+  "title": "THE UGLY DUCKLING – PART 1",
+  "description": "އެއް ރީތި ފާމެއްގައި، ފެހި ގަސްތަކާއި، ރީތި ފެންކޮޅަކާ އެކު ފެށުނު ވާހަކައެއް. #TheUglyDuckling #DhivehiStories #MiniMovieHub",
   "tags": [
     "MiniMovie",
     "StoryTime",
-    "AnimatedFilm",
-    "DhivehiCartoon",
-    "TheUglyDuckling"
+    "TheUglyDuckling",
+    "Dhivehi"
   ],
   "video_url": "https://github.com/Mathyn77/minimovie-hub/releases/download/pending-approval/episode_part_1.mp4",
-  "asset_api_url": "https://api.github.com/repos/Mathyn77/minimovie-hub/releases/assets/869745240",
-  "asset_id": 869745240,
-  "release_id": 479400045,
+  "asset_api_url": "https://api.github.com/repos/Mathyn77/minimovie-hub/releases/assets/870012509",
+  "asset_id": 870012509,
+  "release_id": 479452639,
   "release_tag": "pending-approval",
   "approved": false,
-  "created_at": "2026-12-12T11:06:39.586993+00:00"
+  "created_at": "2026-12-12T12:25:46.638780+00:00"
 }
