@@ -453,44 +453,23 @@
             </div>
           </div>
 
-          <!-- Series Mode & Custom Schedule -->
+          <!-- Starting Part Info & Custom Schedule -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-white/10">
-            <div class="space-y-2.5">
-              <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">Series Mode</span>
-              <div class="grid grid-cols-2 gap-2.5">
-                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
-                  <input type="radio" name="create-series-mode" value="single" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
-                  <div>
-                    <span class="block text-xs font-semibold text-white">Single Video</span>
-                    <span class="block text-[10px] text-zinc-400">1 Part</span>
-                  </div>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
-                  <input type="radio" name="create-series-mode" value="multi" checked class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
-                  <div>
-                    <span class="block text-xs font-semibold text-white">Multi-Part Series</span>
-                    <span class="block text-[10px] text-zinc-400">2 to 7 Parts</span>
-                  </div>
-                </label>
-              </div>
-
-              <div id="create-parts-wrap" class="flex items-center gap-3 pt-1">
-                <label for="create-total-parts" class="text-xs text-zinc-400">Total Episodes:</label>
-                <select id="create-total-parts" class="rounded-xl bg-obsidian-950 border border-white/10 px-3 py-1.5 text-xs font-semibold text-white">
-                  <option value="2">2 Parts</option>
-                  <option value="3">3 Parts</option>
-                  <option value="4">4 Parts</option>
-                  <option value="5">5 Parts</option>
-                  <option value="6">6 Parts</option>
-                  <option value="7" selected>7 Parts</option>
-                </select>
+            <div class="rounded-2xl bg-obsidian-950/70 border border-white/10 p-4 flex flex-col justify-between gap-2">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                  Starts cleanly with Part 1
+                </span>
+                <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
+                  Every new story begins as <strong class="text-zinc-200">Part 1</strong>. After saving, click <strong class="text-indigo-300">+ Add Next Part</strong> anytime on the Story Admin page to add Part 2, Part 3, or as many parts as you want with identical characters &amp; settings.
+                </p>
               </div>
             </div>
 
             <div class="space-y-3">
               <div>
                 <label for="create-schedule-mvt" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                  Scheduled Date &amp; Time (MVT, UTC+5)
+                  Part 1 Scheduled Date &amp; Time (MVT, UTC+5)
                 </label>
                 <input
                   id="create-schedule-mvt"
@@ -702,23 +681,35 @@
           </div>
         </div>
 
-        <!-- Series Progress Card -->
+        <!-- Series Progress & Unlimited Part Switcher -->
         <div class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>
-              <h2 class="text-sm font-bold text-white">Episode Progress</h2>
+              <h2 class="text-sm font-bold text-white">Episode Progress &amp; Parts</h2>
               <p id="story-progress-summary" class="text-xs text-zinc-400 mt-0.5"></p>
             </div>
-            <button
-              id="story-reset-plan-btn"
-              type="button"
-              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition"
-              title="Clear AI planned_episodes so Gemini re-plans unposted episodes from your latest script"
-            >
-              Reset Episode Plan
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="story-add-next-part-btn"
+                type="button"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 disabled:opacity-50 inline-flex items-center gap-1.5 transition"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>+ Add Next Part</span>
+              </button>
+              <button
+                id="story-reset-plan-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition"
+                title="Clear AI planned episode for the selected part so Gemini re-plans it from your latest script"
+              >
+                Reset Part Plan
+              </button>
+            </div>
           </div>
-          <div id="story-progress-badges" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+          <div id="story-progress-badges" class="flex flex-wrap gap-2"></div>
         </div>
 
         <!-- Scene Clips & Narration Manager -->
@@ -726,12 +717,12 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center gap-2.5">
-                <h2 class="text-base font-bold text-white">Scene Clips &amp; Narration</h2>
+                <h2 id="edit-scenes-heading" class="text-base font-bold text-white">Scene Clips &amp; Narration — Part 1</h2>
                 <span id="edit-scenes-progress-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
                   0 / 10 Scene Clips Uploaded
                 </span>
               </div>
-              <p class="text-xs text-zinc-400 mt-0.5">Upload your 3D animated <code class="text-zinc-300">.mp4</code> clips and exact narration per scene. Clips are stored cleanly in GitHub Release <code class="text-zinc-300">story-clips-{story_id}</code>.</p>
+              <p class="text-xs text-zinc-400 mt-0.5">Upload your 3D animated <code class="text-zinc-300">.mp4</code> clips and exact narration for the active part. Clips are stored cleanly in GitHub Release <code class="text-zinc-300">story-clips-{story_id}</code>.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <button
@@ -752,18 +743,21 @@
           </div>
 
           <div id="edit-scenes-empty" class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/40 p-6 text-center text-xs text-zinc-500">
-            No custom scenes yet. Click <span class="text-indigo-300 font-medium">+ Add Scene</span> to enter exact Dhivehi/English lines and upload 3D .mp4 scene clips.
+            No custom scenes yet for this part. Click <span class="text-indigo-300 font-medium">+ Add Scene</span> to enter exact Dhivehi/English lines and upload 3D .mp4 scene clips.
           </div>
           <div id="edit-scenes-list" class="space-y-3"></div>
         </div>
 
         <!-- Editable Story Details Form -->
         <form id="edit-story-form" class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 space-y-6">
-          <h2 class="text-base font-bold text-white">Story Details &amp; Schedule</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-white">Story &amp; Active Part Details</h2>
+            <span id="edit-active-part-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Editing Part 1</span>
+          </div>
 
-          <div class="grid grid-cols-1 gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label for="edit-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Story Title</label>
+              <label for="edit-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Series Title (Shared)</label>
               <input
                 id="edit-title"
                 type="text"
@@ -774,15 +768,27 @@
             </div>
 
             <div>
-              <label for="edit-story" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Story Plot / Script</label>
-              <textarea
-                id="edit-story"
-                rows="7"
+              <label for="edit-part-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Active Part Title</label>
+              <input
+                id="edit-part-title"
+                type="text"
                 dir="auto"
                 required
-                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y"
-              ></textarea>
+                placeholder="e.g. Series Title - Part 2"
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              />
             </div>
+          </div>
+
+          <div>
+            <label for="edit-story" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Active Part Story Plot / Script</label>
+            <textarea
+              id="edit-story"
+              rows="7"
+              dir="auto"
+              required
+              class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y"
+            ></textarea>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -832,60 +838,26 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-white/10">
-            <div class="space-y-2.5">
-              <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">Series Mode</span>
-              <div class="grid grid-cols-2 gap-2.5">
-                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
-                  <input type="radio" name="edit-series-mode" value="single" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
-                  <div>
-                    <span class="block text-xs font-semibold text-white">Single Video</span>
-                    <span class="block text-[10px] text-zinc-400">1 Part</span>
-                  </div>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
-                  <input type="radio" name="edit-series-mode" value="multi" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
-                  <div>
-                    <span class="block text-xs font-semibold text-white">Multi-Part Series</span>
-                    <span class="block text-[10px] text-zinc-400">2 to 7 Parts</span>
-                  </div>
-                </label>
-              </div>
-
-              <div id="edit-parts-wrap" class="flex items-center gap-3 pt-1">
-                <label for="edit-total-parts" class="text-xs text-zinc-400">Total Episodes:</label>
-                <select id="edit-total-parts" class="rounded-xl bg-obsidian-950 border border-white/10 px-3 py-1.5 text-xs font-semibold text-white">
-                  <option value="2">2 Parts</option>
-                  <option value="3">3 Parts</option>
-                  <option value="4">4 Parts</option>
-                  <option value="5">5 Parts</option>
-                  <option value="6">6 Parts</option>
-                  <option value="7">7 Parts</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="space-y-3">
-              <div>
-                <label for="edit-schedule-mvt" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                  Scheduled Date &amp; Time (MVT, UTC+5)
-                </label>
-                <input
-                  id="edit-schedule-mvt"
-                  type="datetime-local"
-                  required
-                  class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-                />
-                <p id="edit-schedule-utc-hint" class="text-[11px] text-zinc-500 mt-1"></p>
-              </div>
-
-              <label class="flex items-center gap-3 p-3 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition">
-                <input id="edit-require-approval" type="checkbox" class="w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500" />
-                <div>
-                  <span class="block text-xs font-semibold text-white">Require Approval Before Upload</span>
-                  <span class="block text-[11px] text-zinc-400">Hold video in Pending Review before publishing.</span>
-                </div>
+            <div>
+              <label for="edit-schedule-mvt" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                Active Part Scheduled Date &amp; Time (MVT, UTC+5)
               </label>
+              <input
+                id="edit-schedule-mvt"
+                type="datetime-local"
+                required
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              />
+              <p id="edit-schedule-utc-hint" class="text-[11px] text-zinc-500 mt-1"></p>
             </div>
+
+            <label class="flex items-center gap-3 p-3 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition self-start md:mt-6">
+              <input id="edit-require-approval" type="checkbox" class="w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500" />
+              <div>
+                <span class="block text-xs font-semibold text-white">Require Approval Before Upload</span>
+                <span class="block text-[11px] text-zinc-400">Hold video in Pending Review before publishing.</span>
+              </div>
+            </label>
           </div>
 
           <!-- Edit Characters -->
@@ -1046,6 +1018,7 @@
         ui: {
           view: 'overview', // 'overview' | 'create' | 'story' | 'settings'
           selectedStoryId: null,
+          selectedPartNumber: 1,
           createChars: [],
           editChars: [],
           createScenes: [],
@@ -1151,6 +1124,33 @@
         };
       }
 
+      function nextDayMvt(baseMvt) {
+        if (!baseMvt || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(baseMvt)) {
+          return defaultScheduleMvt();
+        }
+        const [datePart, timePart] = baseMvt.slice(0, 16).split('T');
+        const [y, m, d] = datePart.split('-').map(Number);
+        const [hh, mm] = timePart.split(':').map(Number);
+        const nextDate = new Date(Date.UTC(y, m - 1, d + 1, hh, mm));
+        return nextDate.toISOString().slice(0, 16);
+      }
+
+      function normalizePart(raw, idx = 0, fallbackStory = {}) {
+        const p = raw && typeof raw === 'object' ? raw : {};
+        const partNum = Math.max(1, Number(p.part_number) || idx + 1);
+        const baseTitle = fallbackStory.title || 'Story';
+        return {
+          part_number: partNum,
+          part_title: p.part_title || (partNum === 1 ? baseTitle : `${baseTitle} - Part ${partNum}`),
+          story: p.story ?? p.plot ?? (partNum === 1 ? (fallbackStory.story ?? fallbackStory.plot ?? '') : ''),
+          scheduled_datetime_mvt: p.scheduled_datetime_mvt || fallbackStory.scheduled_datetime_mvt || defaultScheduleMvt(),
+          posted: Boolean(p.posted),
+          summary: p.summary || '',
+          scenes: Array.isArray(p.scenes) ? p.scenes.map((sc, sIdx) => normalizeScene(sc, sIdx)) : [],
+          planned_episode: p.planned_episode && typeof p.planned_episode === 'object' ? p.planned_episode : null,
+        };
+      }
+
       function normalizeStory(raw, idx = 0) {
         const s = raw && typeof raw === 'object' ? raw : {};
         const episodes = Array.isArray(s.planned_episodes)
@@ -1158,31 +1158,71 @@
           : Array.isArray(s.episodes)
           ? s.episodes
           : [];
-        const totalParts = Math.max(1, Math.min(7, Number(s.total_parts) || (episodes.length > 0 ? episodes.length : 1)));
-        const completedParts = Math.max(
-          0,
-          Math.min(
-            totalParts,
-            episodes.length > 0
-              ? episodes.filter((ep) => ep && ep.posted === true).length
-              : Number(s.completed_parts) || 0
-          )
-        );
+        const rawScenes = Array.isArray(s.scenes) ? s.scenes.map((sc, sIdx) => normalizeScene(sc, sIdx)) : [];
+        const baseTitle = s.title || `Story #${idx + 1}`;
+        const baseSched = s.scheduled_datetime_mvt || defaultScheduleMvt();
+
+        let parts = [];
+        if (Array.isArray(s.parts) && s.parts.length > 0) {
+          parts = s.parts
+            .map((p, pIdx) => normalizePart(p, pIdx, { title: baseTitle, story: s.story ?? s.plot ?? '', scheduled_datetime_mvt: baseSched }))
+            .sort((a, b) => a.part_number - b.part_number);
+        } else if (episodes.length > 0) {
+          parts = episodes.map((ep, eIdx) => {
+            const pNum = Math.max(1, Number(ep?.part_number) || eIdx + 1);
+            return normalizePart(
+              {
+                part_number: pNum,
+                part_title: ep?.episode_title || (pNum === 1 ? baseTitle : `${baseTitle} - Part ${pNum}`),
+                story: eIdx === 0 ? (s.story ?? s.plot ?? '') : '',
+                scheduled_datetime_mvt: baseSched,
+                posted: Boolean(ep?.posted),
+                summary: ep?.summary || '',
+                scenes: pNum === 1 && rawScenes.length > 0 ? rawScenes : (Array.isArray(ep?.scenes) ? ep.scenes : []),
+                planned_episode: ep,
+              },
+              eIdx,
+              { title: baseTitle, scheduled_datetime_mvt: baseSched }
+            );
+          });
+        } else {
+          parts = [
+            normalizePart(
+              {
+                part_number: 1,
+                part_title: baseTitle,
+                story: s.story ?? s.plot ?? '',
+                scheduled_datetime_mvt: baseSched,
+                posted: Number(s.completed_parts) >= 1 && (Number(s.total_parts) || 1) === 1,
+                scenes: rawScenes,
+              },
+              0,
+              { title: baseTitle, scheduled_datetime_mvt: baseSched }
+            ),
+          ];
+        }
+
+        const totalParts = Math.max(1, parts.length);
+        const completedParts = parts.filter((p) => p.posted === true).length;
         const durNum = parseFloat(s.duration_minutes);
+        const firstPart = parts[0];
+        const nextUnposted = parts.find((p) => !p.posted) || parts[parts.length - 1];
+
         return {
           id: s.id || `story_${Date.now()}_${idx}`,
-          title: s.title || `Story #${idx + 1}`,
-          story: s.story ?? s.plot ?? '',
+          title: baseTitle,
+          story: firstPart ? firstPart.story : (s.story ?? s.plot ?? ''),
           language: s.language || 'English',
           aspect_ratio: s.aspect_ratio === '16:9' ? '16:9' : '9:16',
           duration_minutes: Number.isFinite(durNum) && durNum > 0 ? durNum : 10,
           total_parts: totalParts,
           completed_parts: completedParts,
-          scheduled_datetime_mvt: s.scheduled_datetime_mvt || defaultScheduleMvt(),
+          scheduled_datetime_mvt: nextUnposted ? nextUnposted.scheduled_datetime_mvt : baseSched,
           require_approval: Boolean(s.require_approval),
-          status: s.status || (completedParts >= totalParts ? 'completed' : 'scheduled'),
+          status: completedParts >= totalParts ? 'completed' : (s.status === 'pending_approval' ? 'pending_approval' : 'scheduled'),
           characters: Array.isArray(s.characters) ? s.characters : [],
-          scenes: Array.isArray(s.scenes) ? s.scenes.map((sc, sIdx) => normalizeScene(sc, sIdx)) : [],
+          scenes: firstPart ? firstPart.scenes : rawScenes,
+          parts,
           character_bible: s.character_bible && typeof s.character_bible === 'object' ? s.character_bible : {},
           planned_episodes: episodes,
           created_at: s.created_at || new Date().toISOString(),
@@ -1484,11 +1524,12 @@
           return createRes.json();
         },
 
-        async uploadReleaseClipAsset(storyId, sceneNumber, file) {
+        async uploadReleaseClipAsset(storyId, sceneNumber, file, partNumber = 1) {
           const tag = `story-clips-${storyId}`;
           const release = await this.ensureReleaseByTag(tag, `Story Clips — ${storyId}`);
-          const padded = String(Math.max(1, Number(sceneNumber) || 1)).padStart(2, '0');
-          const assetName = `scene_${padded}.mp4`;
+          const paddedScene = String(Math.max(1, Number(sceneNumber) || 1)).padStart(2, '0');
+          const pNum = Math.max(1, Number(partNumber) || 1);
+          const assetName = pNum === 1 ? `scene_${paddedScene}.mp4` : `part${String(pNum).padStart(2, '0')}_scene_${paddedScene}.mp4`;
 
           const existingAsset = (release.assets || []).find((a) => a.name === assetName);
           if (existingAsset?.id) {
@@ -1686,10 +1727,15 @@
       function navigateTo(view, storyId = null) {
         state.ui.view = view;
         if (view === 'story') {
+          const isSwitchingStory = state.ui.selectedStoryId !== storyId;
           state.ui.selectedStoryId = storyId;
+          if (isSwitchingStory) {
+            state.ui.selectedPartNumber = null;
+          }
           loadStoryIntoEditForm(storyId);
         } else {
           state.ui.selectedStoryId = null;
+          state.ui.selectedPartNumber = null;
         }
         if (view === 'create') {
           initCreateFormDefaults();
@@ -2151,9 +2197,6 @@
         document.getElementById('create-language').value = 'English';
         document.getElementById('create-duration-minutes').value = '10';
         document.querySelector('input[name="create-aspect"][value="9:16"]').checked = true;
-        document.querySelector('input[name="create-series-mode"][value="multi"]').checked = true;
-        document.getElementById('create-total-parts').value = '7';
-        document.getElementById('create-parts-wrap').classList.remove('hidden');
         const schedInput = document.getElementById('create-schedule-mvt');
         schedInput.value = defaultScheduleMvt();
         document.getElementById('create-schedule-utc-hint').textContent = formatMvtToUtcLabel(schedInput.value);
@@ -2172,15 +2215,44 @@
       // =========================================================
       // SINGLE STORY ADMIN PAGE
       // =========================================================
+      function getActivePartForStory(story) {
+        if (!story || !Array.isArray(story.parts) || story.parts.length === 0) return null;
+        let part = story.parts.find((p) => p.part_number === state.ui.selectedPartNumber);
+        if (!part) {
+          const pending = state.data.pendingVideo;
+          if (pendingMatchesStory(pending, story) && pending.part_number) {
+            part = story.parts.find((p) => p.part_number === Number(pending.part_number));
+          }
+          if (!part) {
+            part = story.parts.find((p) => !p.posted) || story.parts[story.parts.length - 1];
+          }
+          state.ui.selectedPartNumber = part.part_number;
+        }
+        return part;
+      }
+
+      function saveActivePartDraftToMemory(story) {
+        const part = getActivePartForStory(story);
+        if (!part) return;
+        part.part_title = document.getElementById('edit-part-title').value.trim() || part.part_title;
+        part.story = document.getElementById('edit-story').value;
+        part.scheduled_datetime_mvt = document.getElementById('edit-schedule-mvt').value || part.scheduled_datetime_mvt;
+        part.scenes = serializeScenes(state.ui.editScenes);
+      }
+
       async function loadStoryIntoEditForm(storyId) {
         const story = state.data.stories.find((s) => s.id === storyId);
         if (!story) {
           state.ui.editChars = [];
+          state.ui.editScenes = [];
           return;
         }
 
+        const activePart = getActivePartForStory(story);
+
         document.getElementById('edit-title').value = story.title;
-        document.getElementById('edit-story').value = story.story;
+        document.getElementById('edit-part-title').value = activePart ? activePart.part_title : story.title;
+        document.getElementById('edit-story').value = activePart ? activePart.story : story.story;
         const langSelect = document.getElementById('edit-language');
         if (![...langSelect.options].some((o) => o.value === story.language)) {
           langSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(story.language)}">${escapeHtml(story.language)}</option>`);
@@ -2197,13 +2269,8 @@
         const aspectRadio = document.querySelector(`input[name="edit-aspect"][value="${story.aspect_ratio}"]`);
         if (aspectRadio) aspectRadio.checked = true;
 
-        const isSingle = story.total_parts <= 1;
-        document.querySelector(`input[name="edit-series-mode"][value="${isSingle ? 'single' : 'multi'}"]`).checked = true;
-        document.getElementById('edit-parts-wrap').classList.toggle('hidden', isSingle);
-        document.getElementById('edit-total-parts').value = String(isSingle ? 7 : story.total_parts);
-
         const schedInput = document.getElementById('edit-schedule-mvt');
-        schedInput.value = (story.scheduled_datetime_mvt || defaultScheduleMvt()).slice(0, 16);
+        schedInput.value = ((activePart?.scheduled_datetime_mvt || story.scheduled_datetime_mvt || defaultScheduleMvt())).slice(0, 16);
         document.getElementById('edit-schedule-utc-hint').textContent = formatMvtToUtcLabel(schedInput.value);
         document.getElementById('edit-require-approval').checked = Boolean(story.require_approval);
         document.getElementById('edit-submit-status').textContent = '';
@@ -2219,7 +2286,7 @@
           saveToLibrary: false,
         }));
 
-        state.ui.editScenes = (story.scenes || []).map((sc, sIdx) => ({
+        state.ui.editScenes = ((activePart?.scenes || [])).map((sc, sIdx) => ({
           ...normalizeScene(sc, sIdx),
           previewOpen: false,
         }));
@@ -2301,41 +2368,49 @@
           player.load();
         }
 
-        // Episode Progress Badges
-        const episodes = story.planned_episodes || [];
-        document.getElementById('story-progress-summary').textContent = `${story.completed_parts} of ${story.total_parts} part(s) published${episodes.length ? ' • Gemini plan ready' : ' • Will be planned on first run'}`;
+        // Episode Progress & Unlimited Part Switcher
+        const activePart = getActivePartForStory(story);
+        const activePartNum = activePart ? activePart.part_number : 1;
+        const parts = story.parts || [];
 
-        let badgesHtml = '';
-        for (let p = 1; p <= story.total_parts; p++) {
-          const ep = episodes.find((e) => e && e.part_number === p);
-          const isPosted = ep ? ep.posted === true : p <= story.completed_parts;
-          const isPendingPart = pendingMatchesStory(pending, story) && Number(pending.part_number) === p;
+        document.getElementById('edit-scenes-heading').textContent = `Scene Clips & Narration — Part ${activePartNum}`;
+        document.getElementById('edit-active-part-pill').textContent = `Editing Part ${activePartNum} of ${parts.length}`;
+        document.getElementById('story-progress-summary').textContent = `${story.completed_parts} of ${parts.length} part(s) published • Click any part below to view or edit it`;
 
-          if (isPosted) {
-            badgesHtml += `
-              <div class="rounded-xl px-3 py-2 bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-emerald-200">Part ${p}</span>
-                <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                </svg>
-              </div>
+        const badgesHtml = parts
+          .map((partObj) => {
+            const p = partObj.part_number;
+            const isSelected = p === activePartNum;
+            const isPosted = partObj.posted === true;
+            const isPendingPart = pendingMatchesStory(pending, story) && Number(pending.part_number) === p;
+            const activeRing = isSelected ? 'ring-2 ring-indigo-400 ring-offset-1 ring-offset-obsidian-900' : '';
+
+            if (isPosted) {
+              return `
+                <button type="button" data-part-number="${p}" class="part-tab-btn rounded-xl px-3.5 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 flex items-center gap-2 transition ${activeRing}">
+                  <span class="text-xs font-semibold text-emerald-200">Part ${p}</span>
+                  <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </button>
+              `;
+            }
+            if (isPendingPart) {
+              return `
+                <button type="button" data-part-number="${p}" class="part-tab-btn rounded-xl px-3.5 py-2 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 flex items-center gap-2 transition ${activeRing}">
+                  <span class="text-xs font-semibold text-amber-200">Part ${p}</span>
+                  <span class="text-[10px] font-semibold text-amber-300">Review</span>
+                </button>
+              `;
+            }
+            return `
+              <button type="button" data-part-number="${p}" class="part-tab-btn rounded-xl px-3.5 py-2 bg-obsidian-950 hover:bg-white/5 border border-white/15 flex items-center gap-2 transition ${activeRing}">
+                <span class="text-xs font-medium ${isSelected ? 'text-white' : 'text-zinc-300'}">Part ${p}</span>
+                <span class="text-[10px] text-zinc-500">${partObj.planned_episode ? 'Planned' : 'Queued'}</span>
+              </button>
             `;
-          } else if (isPendingPart) {
-            badgesHtml += `
-              <div class="rounded-xl px-3 py-2 bg-amber-500/15 border border-amber-500/35 flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-amber-200">Part ${p}</span>
-                <span class="text-[10px] font-semibold text-amber-300">Review</span>
-              </div>
-            `;
-          } else {
-            badgesHtml += `
-              <div class="rounded-xl px-3 py-2 bg-obsidian-950 border border-white/10 flex items-center justify-between gap-2">
-                <span class="text-xs font-medium text-zinc-400">Part ${p}</span>
-                <span class="text-[10px] text-zinc-600">Queued</span>
-              </div>
-            `;
-          }
-        }
+          })
+          .join('');
         document.getElementById('story-progress-badges').innerHTML = badgesHtml;
 
         renderCastDropdownInto('edit-import-cast');
@@ -2504,7 +2579,7 @@
         state.data = { stories: [], castLibrary: [], pendingVideo: {}, config: { approval_mode: 'per_story', upload_hour_mvt: 19 } };
         state.shas = {};
         state.imageCache.clear();
-        state.ui = { view: 'overview', selectedStoryId: null, createChars: [], editChars: [], createScenes: [], editScenes: [], localClipUrls: new Map() };
+        state.ui = { view: 'overview', selectedStoryId: null, selectedPartNumber: null, createChars: [], editChars: [], createScenes: [], editScenes: [], localClipUrls: new Map() };
         document.getElementById('gh-token').value = '';
         document.getElementById('dashboard-screen').classList.add('hidden');
         document.getElementById('auth-screen').classList.remove('hidden');
@@ -2521,8 +2596,6 @@
         const language = document.getElementById('create-language').value;
         const durationMinutes = Number(document.getElementById('create-duration-minutes').value || 10);
         const aspect = document.querySelector('input[name="create-aspect"]:checked')?.value || '9:16';
-        const mode = document.querySelector('input[name="create-series-mode"]:checked')?.value || 'multi';
-        const totalParts = mode === 'single' ? 1 : Number(document.getElementById('create-total-parts').value || 7);
         const schedMvt = document.getElementById('create-schedule-mvt').value || defaultScheduleMvt();
         const requireApproval = document.getElementById('create-require-approval').checked;
         const statusEl = document.getElementById('create-submit-status');
@@ -2539,12 +2612,12 @@
             const newStoryId = `story_${Date.now()}`;
             const uploadedChars = await prepareAndUploadCharacters(state.ui.createChars, statusEl);
 
-            // Upload any attached 3D scene .mp4 clips to story-clips-{story_id} release
+            // Upload any attached 3D scene .mp4 clips to story-clips-{story_id} release (Part 1)
             for (let i = 0; i < state.ui.createScenes.length; i++) {
               const sc = state.ui.createScenes[i];
               if (sc.file) {
                 statusEl.textContent = `Uploading Scene #${sc.scene_number} .mp4 clip (${i + 1}/${state.ui.createScenes.length})...`;
-                const clipInfo = await GitHubAPI.uploadReleaseClipAsset(newStoryId, sc.scene_number, sc.file);
+                const clipInfo = await GitHubAPI.uploadReleaseClipAsset(newStoryId, sc.scene_number, sc.file, 1);
                 sc.video_clip_url = clipInfo.video_clip_url;
                 sc.video_clip_asset_api_url = clipInfo.video_clip_asset_api_url;
                 sc.video_clip_asset_id = clipInfo.video_clip_asset_id;
@@ -2553,6 +2626,7 @@
             }
 
             statusEl.textContent = 'Saving to stories.json...';
+            const part1Scenes = serializeScenes(state.ui.createScenes);
 
             const newStory = normalizeStory({
               id: newStoryId,
@@ -2561,13 +2635,25 @@
               language,
               aspect_ratio: aspect,
               duration_minutes: durationMinutes,
-              total_parts: totalParts,
+              total_parts: 1,
               completed_parts: 0,
               scheduled_datetime_mvt: schedMvt,
               require_approval: requireApproval,
               status: 'scheduled',
               characters: uploadedChars,
-              scenes: serializeScenes(state.ui.createScenes),
+              scenes: part1Scenes,
+              parts: [
+                {
+                  part_number: 1,
+                  part_title: title,
+                  story: storyText,
+                  scheduled_datetime_mvt: schedMvt,
+                  posted: false,
+                  summary: '',
+                  scenes: part1Scenes,
+                  planned_episode: null,
+                },
+              ],
               character_bible: {},
               planned_episodes: [],
               created_at: new Date().toISOString(),
@@ -2596,19 +2682,18 @@
         const existing = state.data.stories[storyIdx];
 
         const title = document.getElementById('edit-title').value.trim();
+        const partTitle = document.getElementById('edit-part-title').value.trim();
         const storyText = document.getElementById('edit-story').value.trim();
         const language = document.getElementById('edit-language').value;
         const durationMinutes = Number(document.getElementById('edit-duration-minutes').value || 10);
         const aspect = document.querySelector('input[name="edit-aspect"]:checked')?.value || '9:16';
-        const mode = document.querySelector('input[name="edit-series-mode"]:checked')?.value || 'multi';
-        const totalParts = mode === 'single' ? 1 : Number(document.getElementById('edit-total-parts').value || 7);
         const schedMvt = document.getElementById('edit-schedule-mvt').value || defaultScheduleMvt();
         const requireApproval = document.getElementById('edit-require-approval').checked;
         const statusEl = document.getElementById('edit-submit-status');
         const saveBtn = document.getElementById('edit-save-btn');
 
         if (!title || !storyText) {
-          showToast('Story Title and Story Plot / Script are required.', 'warning');
+          showToast('Series Title and Active Part Story Plot / Script are required.', 'warning');
           return;
         }
 
@@ -2629,18 +2714,29 @@
               state.imageCache.delete(p);
             }
 
+            const activePartNum = state.ui.selectedPartNumber || 1;
+            const serializedScenes = serializeScenes(state.ui.editScenes);
+            const updatedParts = (existing.parts || []).map((p) =>
+              p.part_number === activePartNum
+                ? {
+                    ...p,
+                    part_title: partTitle || p.part_title || title,
+                    story: storyText,
+                    scheduled_datetime_mvt: schedMvt,
+                    scenes: serializedScenes,
+                  }
+                : p
+            );
+
             const updatedStory = normalizeStory({
               ...existing,
               title,
-              story: storyText,
               language,
               aspect_ratio: aspect,
               duration_minutes: durationMinutes,
-              total_parts: totalParts,
-              scheduled_datetime_mvt: schedMvt,
               require_approval: requireApproval,
               characters: updatedChars,
-              scenes: serializeScenes(state.ui.editScenes),
+              parts: updatedParts,
             });
             if (updatedStory.completed_parts < updatedStory.total_parts && updatedStory.status === 'completed') {
               updatedStory.status = 'scheduled';
@@ -2729,33 +2825,88 @@
         });
       }
 
+      async function handleAddNextPart() {
+        const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
+        if (storyIdx < 0) return;
+        const story = state.data.stories[storyIdx];
+        saveActivePartDraftToMemory(story);
+
+        const btn = document.getElementById('story-add-next-part-btn');
+        await withMutationLock('Adding next part...', async () => {
+          btn.disabled = true;
+          try {
+            const parts = [...(story.parts || [])];
+            const lastPart = parts[parts.length - 1];
+            const nextPartNum = parts.reduce((m, p) => Math.max(m, Number(p.part_number) || 0), 0) + 1;
+            const newPart = normalizePart(
+              {
+                part_number: nextPartNum,
+                part_title: `${story.title} - Part ${nextPartNum}`,
+                story: '',
+                scheduled_datetime_mvt: nextDayMvt(lastPart?.scheduled_datetime_mvt || story.scheduled_datetime_mvt),
+                posted: false,
+                summary: '',
+                scenes: [],
+                planned_episode: null,
+              },
+              parts.length,
+              story
+            );
+            parts.push(newPart);
+
+            const nextStories = [...state.data.stories];
+            nextStories[storyIdx] = normalizeStory({
+              ...story,
+              parts,
+              status: 'scheduled',
+            });
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Add Part ${nextPartNum} to ${story.title}`);
+            state.data.stories = nextStories;
+            state.ui.selectedPartNumber = nextPartNum;
+            await loadStoryIntoEditForm(story.id);
+            renderApp();
+            showToast(`Added Part ${nextPartNum} to "${story.title}" (same characters, language & format kept).`, 'success');
+          } catch (err) {
+            showToast(`Failed to add next part: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
       async function handleResetEpisodePlan() {
         const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
         if (storyIdx < 0) return;
         const story = state.data.stories[storyIdx];
+        const activePartNum = state.ui.selectedPartNumber || 1;
 
         const confirmed = await showConfirmModal({
-          title: 'Reset AI Episode Plan?',
-          message: 'This clears planned_episodes and character_bible so Gemini will re-plan episodes from your updated script on the next run.',
-          confirmText: 'Reset Plan',
+          title: `Reset AI Plan for Part ${activePartNum}?`,
+          message: `This clears the AI planned episode for Part ${activePartNum} so Gemini will re-plan it from your latest script on the next run.`,
+          confirmText: 'Reset Part Plan',
           confirmTone: 'amber',
         });
         if (!confirmed) return;
 
-        await withMutationLock('Resetting episode plan...', async () => {
+        await withMutationLock('Resetting part plan...', async () => {
           try {
+            const nextParts = (story.parts || []).map((p) =>
+              p.part_number === activePartNum
+                ? { ...p, planned_episode: null, posted: false }
+                : p
+            );
             const nextStories = [...state.data.stories];
-            nextStories[storyIdx] = {
+            nextStories[storyIdx] = normalizeStory({
               ...story,
+              parts: nextParts,
               planned_episodes: [],
-              character_bible: {},
-              completed_parts: 0,
               status: 'scheduled',
-            };
-            await GitHubAPI.putJsonFile('stories.json', nextStories, `Reset episode plan for ${story.title}`);
+            });
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Reset Part ${activePartNum} plan for ${story.title}`);
             state.data.stories = nextStories;
+            await loadStoryIntoEditForm(story.id);
             renderApp();
-            showToast('Episode plan reset. Gemini will re-plan on next generation.', 'success');
+            showToast(`Part ${activePartNum} plan reset. Gemini will re-plan on next generation.`, 'success');
           } catch (err) {
             showToast(`Failed to reset plan: ${err.message}`, 'error');
           }
@@ -2934,21 +3085,26 @@
         const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
         if (storyIdx < 0) return;
         const existing = state.data.stories[storyIdx];
+        const activePartNum = state.ui.selectedPartNumber || 1;
         const btn = document.getElementById('edit-save-scenes-btn');
 
-        await withMutationLock('Saving scenes to stories.json...', async () => {
+        await withMutationLock(`Saving Part ${activePartNum} scenes...`, async () => {
           btn.disabled = true;
           try {
+            const serialized = serializeScenes(state.ui.editScenes);
+            const nextParts = (existing.parts || []).map((p) =>
+              p.part_number === activePartNum ? { ...p, scenes: serialized } : p
+            );
             const nextStories = [...state.data.stories];
             nextStories[storyIdx] = normalizeStory({
               ...existing,
-              scenes: serializeScenes(state.ui.editScenes),
+              parts: nextParts,
             });
-            await GitHubAPI.putJsonFile('stories.json', nextStories, `Save scenes for ${existing.title}`);
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Save Part ${activePartNum} scenes for ${existing.title}`);
             state.data.stories = nextStories;
             await loadStoryIntoEditForm(existing.id);
             renderApp();
-            showToast('Scenes saved to stories.json.', 'success');
+            showToast(`Part ${activePartNum} scenes saved to stories.json.`, 'success');
           } catch (err) {
             showToast(`Failed to save scenes: ${err.message}`, 'error');
           } finally {
@@ -2996,25 +3152,30 @@
               return;
             }
 
-            // In edit mode, immediately upload to GitHub Release story-clips-{story_id} and update stories.json
+            // In edit mode, immediately upload to GitHub Release story-clips-{story_id} and update active part in stories.json
             const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
             if (storyIdx < 0) return;
             const story = state.data.stories[storyIdx];
+            const activePartNum = state.ui.selectedPartNumber || 1;
 
-            await withMutationLock(`Uploading Scene #${sc.scene_number} clip...`, async () => {
+            await withMutationLock(`Uploading Part ${activePartNum} Scene #${sc.scene_number} clip...`, async () => {
               try {
-                showToast(`Uploading ${file.name} for Scene #${sc.scene_number}...`, 'info', 3000);
-                const clipInfo = await GitHubAPI.uploadReleaseClipAsset(story.id, sc.scene_number, file);
+                showToast(`Uploading ${file.name} for Part ${activePartNum} Scene #${sc.scene_number}...`, 'info', 3000);
+                const clipInfo = await GitHubAPI.uploadReleaseClipAsset(story.id, sc.scene_number, file, activePartNum);
                 sc.video_clip_url = clipInfo.video_clip_url;
                 sc.video_clip_asset_api_url = clipInfo.video_clip_asset_api_url;
                 sc.video_clip_asset_id = clipInfo.video_clip_asset_id;
                 sc.file = null;
                 sc.previewOpen = true;
 
+                const serialized = serializeScenes(state.ui.editScenes);
+                const nextParts = (story.parts || []).map((p) =>
+                  p.part_number === activePartNum ? { ...p, scenes: serialized } : p
+                );
                 const nextStories = [...state.data.stories];
                 nextStories[storyIdx] = normalizeStory({
                   ...story,
-                  scenes: serializeScenes(state.ui.editScenes),
+                  parts: nextParts,
                 });
                 await GitHubAPI.putJsonFile(
                   'stories.json',
@@ -3023,7 +3184,7 @@
                 );
                 state.data.stories = nextStories;
                 renderScenesInto('edit');
-                showToast(`Scene #${sc.scene_number} clip ready (${clipInfo.asset_name})!`, 'success');
+                showToast(`Part ${activePartNum} Scene #${sc.scene_number} clip ready (${clipInfo.asset_name})!`, 'success');
               } catch (err) {
                 showToast(`Clip upload failed: ${err.message}`, 'error', 6000);
               }
@@ -3196,13 +3357,8 @@
           navigateTo('story', card.dataset.storyId);
         });
 
-        // Series mode toggles & schedule hints
+        // Schedule hints, duration listeners & char/scene delegations
         for (const mode of ['create', 'edit']) {
-          document.querySelectorAll(`input[name="${mode}-series-mode"]`).forEach((radio) => {
-            radio.addEventListener('change', (e) => {
-              document.getElementById(`${mode}-parts-wrap`).classList.toggle('hidden', e.target.value === 'single');
-            });
-          });
           document.getElementById(`${mode}-schedule-mvt`).addEventListener('input', (e) => {
             document.getElementById(`${mode}-schedule-utc-hint`).textContent = formatMvtToUtcLabel(e.target.value);
           });
@@ -3212,6 +3368,20 @@
           bindCharListDelegation(mode);
           bindSceneListDelegation(mode);
         }
+
+        // Part switcher & + Add Next Part
+        document.getElementById('story-add-next-part-btn').addEventListener('click', handleAddNextPart);
+        document.getElementById('story-progress-badges').addEventListener('click', async (e) => {
+          const btn = e.target.closest('button.part-tab-btn[data-part-number]');
+          if (!btn) return;
+          const targetPartNum = Number(btn.dataset.partNumber);
+          const story = state.data.stories.find((s) => s.id === state.ui.selectedStoryId);
+          if (!story || targetPartNum === state.ui.selectedPartNumber) return;
+          saveActivePartDraftToMemory(story);
+          state.ui.selectedPartNumber = targetPartNum;
+          await loadStoryIntoEditForm(story.id);
+          renderApp();
+        });
 
         // Forms & Story Admin buttons
         document.getElementById('edit-save-scenes-btn').addEventListener('click', handleSaveScenesOnly);

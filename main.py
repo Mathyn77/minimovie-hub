@@ -13,7 +13,6 @@ import subprocess
 import sys
 import time
 import urllib.parse
-import wave
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -87,6 +86,21 @@ VOICE_MAP_BY_LANGUAGE: dict[str, dict[str, str]] = {
 }
 
 DEFAULT_VOICE_STYLE = "Narrator"
+
+GEMINI_VOICE_MAP: dict[str, str] = {
+    "Male Deep": "Charon",
+    "Male Young": "Puck",
+    "Female Warm": "Aoede",
+    "Female Dramatic": "Kore",
+    "Narrator": "Aoede",
+}
+
+
+def detect_effective_language(configured_language: str, text: str) -> str:
+    """Auto-detect Dhivehi Thaana characters (\u0780-\u07B1) even if story language was left on English."""
+    if re.search(r"[\u0780-\u07B1]", str(text or "")):
+        return "Dhivehi"
+    return str(configured_language or "English").strip() or "English"
 
 
 def resolve_voice(language: str, voice_style: str) -> str:
@@ -348,6 +362,81 @@ def _parse_mvt_datetime(raw: str) -> datetime | None:
         return None
 
 
+def normalize_story_parts(story: dict[str, Any]) -> list[dict[str, Any]]:
+    """Normalize story['parts'] with zero part-count cap, migrating legacy single/multi-part schemas cleanly."""
+    story_title = str(story.get("title") or "Untitled Story").strip()
+    legacy_plot = str(story.get("story") or story.get("plot") or "").strip()
+    legacy_sched = str(story.get("scheduled_datetime_mvt") or "").strip()
+    legacy_eps = story.get("planned_episodes") if isinstance(story.get("planned_episodes"), list) else []
+    legacy_ep_map = {
+        int(ep.get("part_number")): ep
+        for ep in legacy_eps
+        if isinstance(ep, dict) and ep.get("part_number") is not None
+    }
+    legacy_scenes = story.get("scenes") if isinstance(story.get("scenes"), list) else []
+
+    raw_parts = story.get("parts")
+    parts: list[dict[str, Any]] = []
+
+    if isinstance(raw_parts, list) and len(raw_parts) > 0:
+        for idx, raw_p in enumerate(raw_parts, start=1):
+            if not isinstance(raw_p, dict):
+                continue
+            p_num = int(raw_p.get("part_number") or idx)
+            p_ep = raw_p.get("planned_episode") if isinstance(raw_p.get("planned_episode"), dict) else legacy_ep_map.get(p_num)
+            p_posted = bool(raw_p.get("posted", False) or (p_ep and p_ep.get("posted", False)))
+            p_scenes = raw_p.get("scenes") if isinstance(raw_p.get("scenes"), list) else []
+            if not p_scenes and p_num == 1 and legacy_scenes:
+                p_scenes = [dict(sc) for sc in legacy_scenes if isinstance(sc, dict)]
+            default_title = story_title if (len(raw_parts) == 1 and p_num == 1) else f"{story_title} - Part {p_num}"
+            parts.append(
+                {
+                    "part_number": p_num,
+                    "part_title": str(raw_p.get("part_title") or f"Part {p_num}").strip(),
+                    "story": str(raw_p.get("story") or (legacy_plot if p_num == 1 else "")).strip(),
+                    "scheduled_datetime_mvt": str(raw_p.get("scheduled_datetime_mvt") or legacy_sched).strip(),
+                    "posted": p_posted,
+                    "scenes": p_scenes,
+                    "planned_episode": p_ep if isinstance(p_ep, dict) else None,
+                    "summary": str(raw_p.get("summary") or "").strip(),
+                    "_default_ep_title": default_title,
+                }
+            )
+    else:
+        total_parts = max(1, int(story.get("total_parts") or len(legacy_ep_map) or 1))
+        completed_parts = int(story.get("completed_parts") or 0)
+        for p_num in range(1, total_parts + 1):
+            p_ep = legacy_ep_map.get(p_num)
+            p_posted = bool((p_ep and p_ep.get("posted", False)) or (p_num <= completed_parts))
+            p_scenes = [dict(sc) for sc in legacy_scenes if isinstance(sc, dict)] if p_num == 1 else []
+            parts.append(
+                {
+                    "part_number": p_num,
+                    "part_title": str((p_ep or {}).get("episode_title") or (story_title if total_parts == 1 else f"Part {p_num}")).strip(),
+                    "story": legacy_plot if p_num == 1 else "",
+                    "scheduled_datetime_mvt": legacy_sched if p_num == 1 else "",
+                    "posted": p_posted,
+                    "scenes": p_scenes,
+                    "planned_episode": p_ep if isinstance(p_ep, dict) else None,
+                    "summary": str((p_ep or {}).get("description") or "").strip(),
+                }
+            )
+
+    parts.sort(key=lambda item: int(item.get("part_number") or 1))
+    for item in parts:
+        item.pop("_default_ep_title", None)
+
+    story["parts"] = parts
+    story["total_parts"] = len(parts)
+    story["completed_parts"] = sum(1 for item in parts if item.get("posted") is True)
+    return parts
+
+
+def _next_unposted_part(story: dict[str, Any]) -> dict[str, Any] | None:
+    parts = normalize_story_parts(story)
+    return next((p for p in parts if not p.get("posted", False)), None)
+
+
 def select_target_story(
     stories: list[dict[str, Any]],
     pending_video: dict[str, Any],
@@ -358,13 +447,18 @@ def select_target_story(
         story = next((s for s in stories if isinstance(s, dict) and s.get("id") == target_story_id), None)
         if not story:
             raise RuntimeError(f"Requested story_id '{target_story_id}' was not found in stories.json.")
-        total_parts = int(story.get("total_parts") or 1)
+        parts = normalize_story_parts(story)
+        next_part = _next_unposted_part(story)
+        total_parts = len(parts)
         completed_parts = int(story.get("completed_parts") or 0)
-        if story.get("status") == "completed" or completed_parts >= total_parts:
+        if story.get("status") == "completed" or next_part is None:
             raise RuntimeError(
-                f"Story '{story.get('title')}' ({target_story_id}) is already completed ({completed_parts}/{total_parts})."
+                f"Story '{story.get('title')}' ({target_story_id}) has no unposted parts left ({completed_parts}/{total_parts}). Click '+ Add Next Part' in the dashboard first."
             )
-        print(f"[select] Manual trigger for story '{story.get('title')}' ({target_story_id}).")
+        print(
+            f"[select] Manual trigger for story '{story.get('title')}' ({target_story_id}), "
+            f"Part {next_part.get('part_number')}/{total_parts}."
+        )
         return story
 
     now_mvt = datetime.now(MVT_TZ).replace(tzinfo=None)
@@ -373,19 +467,23 @@ def select_target_story(
     for story in stories:
         if not isinstance(story, dict):
             continue
-        total_parts = int(story.get("total_parts") or 1)
-        completed_parts = int(story.get("completed_parts") or 0)
-        if story.get("status") == "completed" or completed_parts >= total_parts:
+        normalize_story_parts(story)
+        next_part = _next_unposted_part(story)
+        if story.get("status") == "completed" or next_part is None:
             continue
         if _story_is_pending(story, pending_video):
             print(f"[select] Skipping '{story.get('title')}' (pending approval).")
             continue
 
-        sched_dt = _parse_mvt_datetime(story.get("scheduled_datetime_mvt", ""))
+        sched_str = str(next_part.get("scheduled_datetime_mvt") or story.get("scheduled_datetime_mvt") or "").strip()
+        sched_dt = _parse_mvt_datetime(sched_str)
         if sched_dt is None:
             continue
         if sched_dt <= now_mvt:
-            print(f"[select] Story '{story.get('title')}' is due (scheduled {sched_dt.strftime('%Y-%m-%d %H:%M')} MVT).")
+            print(
+                f"[select] Story '{story.get('title')}' Part {next_part.get('part_number')} is due "
+                f"(scheduled {sched_dt.strftime('%Y-%m-%d %H:%M')} MVT)."
+            )
             return story
 
     print("[select] No scheduled story is currently due.")
@@ -471,136 +569,182 @@ def target_scene_count(duration_minutes: float) -> int:
     return max(6, int(round(d * 5)))
 
 
-def _plan_short_form_episodes(
+def build_continuity_context(story: dict[str, Any], target_part_number: int) -> str:
+    """Build character_bible + previous parts recap context so Part 2..N+ continue seamlessly."""
+    blocks: list[str] = []
+
+    bible = story.get("character_bible")
+    if isinstance(bible, dict) and bible:
+        blocks.append(
+            "LOCKED CHARACTER BIBLE FROM EARLIER PARTS (MUST reuse exact visual identity/face/age/hair/outfits for returning characters):\n"
+            + json.dumps(bible, indent=2, ensure_ascii=False)
+        )
+
+    parts = normalize_story_parts(story)
+    prior_recaps: list[str] = []
+    for p in parts:
+        p_num = int(p.get("part_number") or 1)
+        if p_num >= target_part_number:
+            continue
+        p_title = str(p.get("part_title") or f"Part {p_num}").strip()
+        p_summary = str(p.get("summary") or "").strip()
+        if not p_summary:
+            p_ep = p.get("planned_episode") if isinstance(p.get("planned_episode"), dict) else {}
+            ep_desc = str(p_ep.get("description") or "").strip()
+            ep_scenes = p_ep.get("scenes") if isinstance(p_ep.get("scenes"), list) else p.get("scenes") or []
+            narration_snippets = [
+                str(sc.get("narration") or "").strip()
+                for sc in ep_scenes[:3]
+                if isinstance(sc, dict) and str(sc.get("narration") or "").strip()
+            ]
+            tail_snippets = [
+                str(sc.get("narration") or "").strip()
+                for sc in ep_scenes[-2:]
+                if isinstance(sc, dict) and str(sc.get("narration") or "").strip()
+            ]
+            combined = " ... ".join(narration_snippets + tail_snippets)
+            p_summary = p.get("story") or ep_desc or combined or "Completed earlier chapter."
+        prior_recaps.append(f"- Part {p_num} ({p_title}): {str(p_summary)[:600]}")
+
+    if prior_recaps:
+        blocks.append(
+            "PREVIOUS PARTS STORY CONTINUITY (continue plot, tone, relationships, and cliffhangers seamlessly from here):\n"
+            + "\n".join(prior_recaps)
+        )
+
+    return "\n\n".join(blocks).strip()
+
+
+def _merge_character_bible(existing: Any, incoming: Any) -> dict[str, str]:
+    merged: dict[str, str] = {}
+    if isinstance(existing, dict):
+        for k, v in existing.items():
+            if str(k).strip() and str(v).strip():
+                merged[str(k).strip()] = str(v).strip()
+    if isinstance(incoming, dict):
+        for k, v in incoming.items():
+            k_str = str(k).strip()
+            v_str = str(v).strip()
+            if k_str and v_str and k_str not in merged:
+                merged[k_str] = v_str
+    return merged
+
+
+def _plan_short_form_part(
     client: genai.Client,
     story: dict[str, Any],
+    part: dict[str, Any],
     total_parts: int,
     duration_minutes: float,
-) -> dict[str, Any]:
-    """Single-pass planner for short-form (< 5 min) 1..7 part episodes."""
-    title = str(story.get("title") or "Untitled Story").strip()
-    story_text = str(story.get("story") or story.get("plot") or "").strip()
-    language = str(story.get("language") or "English").strip()
+) -> tuple[dict[str, str], dict[str, Any], str]:
+    """Plan one short-form (< 5 min) part using locked characters + earlier-part continuity."""
+    story_title = str(story.get("title") or "Untitled Story").strip()
+    part_number = int(part.get("part_number") or 1)
+    part_title_raw = str(part.get("part_title") or "").strip()
+    part_story_text = str(part.get("story") or story.get("story") or story.get("plot") or "").strip()
+    language = detect_effective_language(str(story.get("language") or "English"), part_story_text)
     aspect_ratio = "16:9" if str(story.get("aspect_ratio") or "").strip() == "16:9" else "9:16"
     characters = story.get("characters") if isinstance(story.get("characters"), list) else []
-    existing_episodes = story.get("planned_episodes") or []
 
     contents, char_block = _build_character_context(characters)
+    continuity_block = build_continuity_context(story, part_number)
     framing_label = "16:9 widescreen cinematic shot" if aspect_ratio == "16:9" else "Vertical 9:16 cinematic shot"
     target_scenes = target_scene_count(duration_minutes)
-    part_instruction = (
-        f"Create a complete 1-part standalone short film (1 episode, {target_scenes} to {target_scenes + 2} scenes)."
-        if total_parts == 1
-        else f"Split the story into a complete {total_parts}-episode arc (part_number 1 through {total_parts}). Each episode should have {target_scenes} to {target_scenes + 2} scenes and end on a cliffhanger (with Part {total_parts} delivering the finale)."
+
+    default_ep_title = (
+        part_title_raw
+        if part_title_raw and part_title_raw.lower() != f"part {part_number}"
+        else (story_title if (total_parts == 1 and part_number == 1) else f"{story_title} - Part {part_number}")
     )
 
     planning_prompt = f"""
 You are the lead writer, visual director, and continuity supervisor for MiniMovie Hub.
 
-STORY TITLE: {title}
+SERIES / STORY TITLE: {story_title}
+CURRENT PART: Part {part_number} (Part Label: {part_title_raw or f'Part {part_number}'}, Currently {total_parts} total part(s))
 NARRATION LANGUAGE: {language}
 VIDEO ASPECT RATIO: {aspect_ratio} ({framing_label})
-TOTAL PARTS: {total_parts}
 
-STORY PLOT / SCRIPT:
-{story_text}
+THIS PART'S PLOT / SCRIPT:
+{part_story_text}
 
 CAST & VOICE STYLES:
 {char_block}
 
+{continuity_block}
+
 TASK:
-1. Build a strict `character_bible` in English locking each character's exact visual identity (species/age/face/feathers/hair/outfit/lighting style). If a reference photo is attached, describe them faithfully so AI image generation keeps them consistent across every scene.
-2. {part_instruction}
+1. Preserve or extend `character_bible` in English locking each character's exact visual identity (species/age/face/feathers/hair/outfit/lighting style). If a locked `character_bible` entry already exists for a returning character from earlier parts, keep their core visual description consistent so AI visuals match seamlessly across Part 1, Part 2, Part 3, etc.
+2. Create Episode Part {part_number} with {target_scenes} to {target_scenes + 2} cinematic scenes continuing seamlessly from earlier parts (if any) and ending cleanly on a compelling moment or hook.
 3. Write `episode_title`, `description`, and every scene's `narration` in **{language}** (proper script, e.g. Thaana for Dhivehi).
-   CRITICAL SCRIPT PRESERVATION: If the story contains Dhivehi narration or dialogue (or a detailed scene-by-scene script), keep 100% of the exact original Dhivehi narration/dialogue word-for-word in Thaana script without translating, paraphrasing, or rewriting it.
+   CRITICAL SCRIPT PRESERVATION: If this part's plot/script contains Dhivehi narration or dialogue (or a detailed scene-by-scene script), keep 100% of the exact original Dhivehi narration/dialogue word-for-word in Thaana script without translating, paraphrasing, or rewriting it.
 4. Write every scene's `image_prompt` in **English** starting with "{framing_label}", embedding the EXACT locked visual description from `character_bible` for every character in the scene (no text/watermarks inside images).
-5. Each scene's `voice_style` MUST be one of: "Male Deep", "Male Young", "Female Warm", "Female Dramatic", "Narrator".
+5. Each scene's `voice_style` MUST be one of: "Male Deep", "Male Young", "Female Warm", "Female Dramatic", "Narrator" (matching the character's locked voice style).
+6. Also write a concise 2-3 sentence English `part_summary` capturing key plot events and cliffhangers for future part continuity.
 
 Return ONLY valid JSON:
 {{
   "character_bible": {{
     "Character Name": "Locked detailed English visual prompt"
   }},
-  "planned_episodes": [
+  "part_summary": "2-3 sentence summary of key plot events in this part",
+  "episode_title": "{default_ep_title}",
+  "description": "Social media caption & hashtags in {language}",
+  "tags": ["MiniMovie", "StoryTime"],
+  "scenes": [
     {{
-      "part_number": 1,
-      "episode_title": "Title in {language}",
-      "description": "Social media caption & hashtags in {language}",
-      "tags": ["MiniMovie", "StoryTime"],
-      "posted": false,
-      "scenes": [
-        {{
-          "narration": "Narration line in {language}",
-          "voice_style": "Narrator",
-          "image_prompt": "{framing_label}, ... [exact character visual descriptions], cinematic lighting, 8k photorealistic"
-        }}
-      ]
+      "narration": "Narration line in {language}",
+      "voice_style": "Narrator",
+      "image_prompt": "{framing_label}, ... [exact character visual descriptions], cinematic lighting, 8k photorealistic"
     }}
   ]
 }}
 """.strip()
 
     contents.append(planning_prompt)
-    print(f"[gemini] Planning {total_parts} short episode(s) in {language} ({aspect_ratio}) for '{title}'...")
+    print(f"[gemini] Planning Part {part_number}/{total_parts} ({duration_minutes}m) in {language} ({aspect_ratio}) for '{story_title}'...")
     plan = generate_json_with_fallback(
         client,
         contents,
         types.GenerateContentConfig(response_mime_type="application/json", temperature=0.7),
-        label="short-form episode plan",
+        label=f"part {part_number} short-form plan",
     )
     if not isinstance(plan, dict):
-        raise RuntimeError("Gemini returned invalid series plan format.")
+        raise RuntimeError("Gemini returned invalid episode plan format.")
 
-    raw_episodes = plan.get("planned_episodes") or plan.get("episodes") or []
-    if not isinstance(raw_episodes, list) or len(raw_episodes) != total_parts:
-        raise RuntimeError(
-            f"Expected {total_parts} episode(s) from Gemini, got {len(raw_episodes) if isinstance(raw_episodes, list) else 'non-list'}."
-        )
+    clean_scenes = _normalize_scene_list(plan.get("scenes") or [], framing_label, story_title)
+    if not clean_scenes:
+        raise RuntimeError(f"Part {part_number} returned 0 scenes.")
 
-    existing_posted_map = {
-        ep.get("part_number"): bool(ep.get("posted", False))
-        for ep in existing_episodes
-        if isinstance(ep, dict) and ep.get("part_number") is not None
+    ep_title = str(plan.get("episode_title") or default_ep_title).strip()
+    tags = plan.get("tags") if isinstance(plan.get("tags"), list) else ["MiniMovie", "StoryTime"]
+    merged_bible = _merge_character_bible(story.get("character_bible"), plan.get("character_bible"))
+    part_summary = str(plan.get("part_summary") or plan.get("description") or "").strip()
+
+    episode_obj = {
+        "part_number": part_number,
+        "episode_title": ep_title,
+        "description": str(plan.get("description") or ep_title).strip(),
+        "tags": [str(t).strip() for t in tags if str(t).strip()],
+        "posted": bool(part.get("posted", False)),
+        "scenes": clean_scenes,
     }
-
-    normalized_episodes: list[dict[str, Any]] = []
-    for idx, ep in enumerate(raw_episodes, start=1):
-        if not isinstance(ep, dict):
-            raise RuntimeError(f"Episode {idx} is not a JSON object.")
-        clean_scenes = _normalize_scene_list(ep.get("scenes") or [], framing_label, title)
-        if not clean_scenes:
-            raise RuntimeError(f"Episode {idx} has no scenes.")
-        tags = ep.get("tags") if isinstance(ep.get("tags"), list) else ["MiniMovie", "StoryTime"]
-        ep_title = str(ep.get("episode_title") or (title if total_parts == 1 else f"{title} - Part {idx}")).strip()
-        normalized_episodes.append(
-            {
-                "part_number": idx,
-                "episode_title": ep_title,
-                "description": str(ep.get("description") or ep_title).strip(),
-                "tags": [str(t).strip() for t in tags if str(t).strip()],
-                "posted": existing_posted_map.get(idx, False),
-                "scenes": clean_scenes,
-            }
-        )
-
-    story["character_bible"] = plan.get("character_bible") or {}
-    story["planned_episodes"] = normalized_episodes
-    story["total_parts"] = total_parts
-    story["completed_parts"] = sum(1 for ep in normalized_episodes if ep.get("posted") is True)
-    return story
+    return merged_bible, episode_obj, part_summary
 
 
 def _plan_long_form_episode(
     client: genai.Client,
     story: dict[str, Any],
-    part_number: int,
+    part: dict[str, Any],
     total_parts: int,
     duration_minutes: float,
-) -> tuple[dict[str, Any], dict[str, Any]]:
+) -> tuple[dict[str, str], dict[str, Any], str]:
     """2-stage planner for >=5 min videos: 5-chapter outline, then expand each chapter into 9-10 scenes."""
     title = str(story.get("title") or "Untitled Story").strip()
-    story_text = str(story.get("story") or story.get("plot") or "").strip()
-    language = str(story.get("language") or "English").strip()
+    part_number = int(part.get("part_number") or 1)
+    part_title_raw = str(part.get("part_title") or "").strip()
+    story_text = str(part.get("story") or story.get("story") or story.get("plot") or "").strip()
+    language = detect_effective_language(str(story.get("language") or "English"), story_text)
     aspect_ratio = "16:9" if str(story.get("aspect_ratio") or "").strip() == "16:9" else "9:16"
     characters = story.get("characters") if isinstance(story.get("characters"), list) else []
     framing_label = "16:9 widescreen cinematic shot" if aspect_ratio == "16:9" else "Vertical 9:16 cinematic shot"
@@ -610,38 +754,42 @@ def _plan_long_form_episode(
     min_ch_scenes = max(4, scenes_per_chapter - 1) if duration_minutes >= 10 else scenes_per_chapter
 
     contents, char_block = _build_character_context(characters)
-    part_context = (
-        "This is a standalone full-length film."
-        if total_parts == 1
-        else f"This is Part {part_number} of a {total_parts}-part series. End Part {part_number} on a cliffhanger unless it is Part {total_parts}."
+    continuity_block = build_continuity_context(story, part_number)
+    default_ep_title = (
+        part_title_raw
+        if part_title_raw and part_title_raw.lower() != f"part {part_number}"
+        else (title if (total_parts == 1 and part_number == 1) else f"{title} - Part {part_number}")
     )
 
     outline_prompt = f"""
 You are the lead showrunner and visual director for MiniMovie Hub.
 
-STORY TITLE: {title}
+SERIES / STORY TITLE: {title}
+CURRENT EPISODE: Part {part_number} (Label: {part_title_raw or f'Part {part_number}'}, {total_parts} part(s) currently planned)
 NARRATION LANGUAGE: {language}
 VIDEO ASPECT RATIO: {aspect_ratio} ({framing_label})
 TARGET VIDEO LENGTH: {duration_minutes} minutes (~{target_scenes} scenes total)
-EPISODE SCOPE: {part_context}
 
-STORY PLOT / SCRIPT:
+THIS PART'S PLOT / SCRIPT:
 {story_text}
 
 CAST & VOICE STYLES:
 {char_block}
 
+{continuity_block}
+
 TASK:
-1. Create a strict `character_bible` in English locking every character's exact visual appearance (face, species/age, hair/feathers, signature outfit, lighting style).
-2. Create a rich 5-act/chapter outline (`chapters`: exactly 5 chapters) for this {duration_minutes}-minute episode so it has strong pacing, dialogue, emotional arcs, and character development.
-3. Write `episode_title` and `description` in **{language}**.
+1. Preserve or extend `character_bible` in English locking every returning and new character's exact visual appearance (face, species/age, hair/feathers, signature outfit, lighting style). Never change a returning character's locked appearance or voice style.
+2. Create a rich 5-act/chapter outline (`chapters`: exactly 5 chapters) for Part {part_number} ({duration_minutes}-minute episode) so it continues seamlessly from earlier parts (if any) with strong pacing, dialogue, and character development.
+3. Write `episode_title` and `description` in **{language}** and include a concise English `part_summary` for future continuity.
 
 Return ONLY valid JSON:
 {{
   "character_bible": {{
     "Character Name": "Locked detailed English visual prompt"
   }},
-  "episode_title": "Title in {language}",
+  "part_summary": "2-3 sentence English summary of key plot events in this part",
+  "episode_title": "{default_ep_title}",
   "description": "Social media description & hashtags in {language}",
   "tags": ["MiniMovie", "StoryTime", "AnimatedFilm"],
   "chapters": [
@@ -656,7 +804,7 @@ Return ONLY valid JSON:
 """.strip()
 
     contents.append(outline_prompt)
-    print(f"[gemini] Stage 1/2: Creating 5-chapter outline ({duration_minutes}m / ~{target_scenes} scenes) for '{title}'...")
+    print(f"[gemini] Stage 1/2: Creating 5-chapter outline ({duration_minutes}m / ~{target_scenes} scenes) for '{title}' Part {part_number}...")
     outline = generate_json_with_fallback(
         client,
         contents,
@@ -666,7 +814,7 @@ Return ONLY valid JSON:
     if not isinstance(outline, dict):
         raise RuntimeError("Gemini returned invalid 5-chapter outline.")
 
-    character_bible = outline.get("character_bible") or story.get("character_bible") or {}
+    character_bible = _merge_character_bible(story.get("character_bible"), outline.get("character_bible"))
     chapters = outline.get("chapters") or []
     if not isinstance(chapters, list) or len(chapters) != 5:
         raise RuntimeError(f"Expected 5 chapters in outline, got {len(chapters) if isinstance(chapters, list) else 'non-list'}.")
@@ -680,12 +828,14 @@ Return ONLY valid JSON:
         ch_tone = str(chapter.get("emotional_tone") or "cinematic").strip()
 
         chapter_prompt = f"""
-You are expanding Chapter {ch_idx} of 5 for "{title}" ({duration_minutes}-minute {language} film, {aspect_ratio}).
+You are expanding Chapter {ch_idx} of 5 for "{title}" Part {part_number} ({duration_minutes}-minute {language} film, {aspect_ratio}).
 
 LOCKED CHARACTER BIBLE (MUST embed exact visual descriptions in every scene's image_prompt):
 {bible_json}
 
-OVERALL STORY REFERENCE:
+{continuity_block}
+
+PART {part_number} STORY REFERENCE:
 {story_text[:3500]}
 
 CHAPTER {ch_idx}/5 TO EXPAND:
@@ -725,25 +875,27 @@ Return ONLY valid JSON:
             raise RuntimeError(f"Chapter {ch_idx} returned 0 scenes.")
         all_scenes.extend(ch_scenes)
 
-    ep_title = str(outline.get("episode_title") or (title if total_parts == 1 else f"{title} - Part {part_number}")).strip()
+    ep_title = str(outline.get("episode_title") or default_ep_title).strip()
     tags = outline.get("tags") if isinstance(outline.get("tags"), list) else ["MiniMovie", "AnimatedFilm"]
+    part_summary = str(outline.get("part_summary") or outline.get("description") or "").strip()
 
     episode_obj = {
         "part_number": part_number,
         "episode_title": ep_title,
         "description": str(outline.get("description") or ep_title).strip(),
         "tags": [str(t).strip() for t in tags if str(t).strip()],
-        "posted": False,
+        "posted": bool(part.get("posted", False)),
         "scenes": all_scenes,
     }
     print(f"[gemini] Expanded 5 chapters into {len(all_scenes)} total scenes for '{ep_title}'.")
-    return character_bible, episode_obj
+    return character_bible, episode_obj, part_summary
 
 
 def _fill_missing_image_prompts(
     client: genai.Client,
     story: dict[str, Any],
     scenes: list[dict[str, Any]],
+    continuity_block: str = "",
 ) -> list[dict[str, Any]]:
     """For user-provided scenes that lack both video_clip_url and image_prompt, generate English visual prompts only."""
     missing = [
@@ -767,7 +919,9 @@ You are a visual director creating English image generation prompts for scenes i
 CAST:
 {char_block}
 
-For each scene index below, write a rich English `image_prompt` starting with "{framing_label}" that illustrates its narration (no text/watermarks in image). Do NOT return narration.
+{continuity_block}
+
+For each scene index below, write a rich English `image_prompt` starting with "{framing_label}" that illustrates its narration while preserving locked character appearances (no text/watermarks in image). Do NOT return narration.
 SCENES:
 {items_text}
 
@@ -796,114 +950,95 @@ Return ONLY valid JSON:
     return scenes
 
 
+def _sync_story_episode_fields(story: dict[str, Any]) -> None:
+    parts = normalize_story_parts(story)
+    story["total_parts"] = len(parts)
+    story["completed_parts"] = sum(1 for p in parts if p.get("posted") is True)
+    story["planned_episodes"] = [
+        p["planned_episode"]
+        for p in parts
+        if isinstance(p.get("planned_episode"), dict)
+    ]
+    next_p = next((p for p in parts if not p.get("posted", False)), None)
+    if next_p and next_p.get("scheduled_datetime_mvt"):
+        story["scheduled_datetime_mvt"] = next_p["scheduled_datetime_mvt"]
+
+
 def ensure_next_episode_planned(
     client: genai.Client,
     story: dict[str, Any],
     stories: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """Ensure the next unposted episode for story is planned (respecting custom story.scenes first)."""
+    """Ensure the next unposted part in story['parts'] is planned cleanly with cross-part continuity."""
     duration_minutes = max(0.5, float(story.get("duration_minutes") or 10))
-    total_parts = max(1, min(7, int(story.get("total_parts") or 1)))
+    parts = normalize_story_parts(story)
+    total_parts = len(parts)
     target_scenes = target_scene_count(duration_minutes)
 
-    # If the user supplied custom scenes (with exact narration and/or uploaded 3D .mp4 clips), preserve them 100%!
-    user_scenes = story.get("scenes")
+    next_part = _next_unposted_part(story)
+    if next_part is None:
+        return story, None
+
+    part_number = int(next_part.get("part_number") or 1)
+    title_base = str(story.get("title") or "MiniMovie").strip()
+    part_title_raw = str(next_part.get("part_title") or "").strip()
+    default_ep_title = (
+        part_title_raw
+        if part_title_raw and part_title_raw.lower() != f"part {part_number}"
+        else (title_base if (total_parts == 1 and part_number == 1) else f"{title_base} - Part {part_number}")
+    )
+    continuity_block = build_continuity_context(story, part_number)
+
+    # 1. If the user supplied custom scenes for this part (with exact narration and/or uploaded 3D .mp4 clips), preserve them 100%!
+    user_scenes = next_part.get("scenes")
     if isinstance(user_scenes, list) and len(user_scenes) > 0:
         sorted_scenes = sorted(
             [dict(sc) for sc in user_scenes if isinstance(sc, dict)],
             key=lambda s: int(s.get("scene_number") or 0),
         )
-        sorted_scenes = _fill_missing_image_prompts(client, story, sorted_scenes)
-        story["scenes"] = sorted_scenes
+        sorted_scenes = _fill_missing_image_prompts(client, story, sorted_scenes, continuity_block=continuity_block)
+        next_part["scenes"] = sorted_scenes
 
-        existing_eps = story.get("planned_episodes") if isinstance(story.get("planned_episodes"), list) else []
-        existing_posted = {
-            ep.get("part_number"): bool(ep.get("posted", False))
-            for ep in existing_eps
-            if isinstance(ep, dict) and ep.get("part_number") is not None
+        episode_obj = {
+            "part_number": part_number,
+            "episode_title": default_ep_title,
+            "description": str(next_part.get("story") or default_ep_title).strip(),
+            "tags": ["MiniMovie", "3DAnimation"],
+            "posted": bool(next_part.get("posted", False)),
+            "scenes": sorted_scenes,
         }
-        title_base = str(story.get("title") or "MiniMovie").strip()
-        episodes = []
-        for p in range(1, total_parts + 1):
-            episodes.append(
-                {
-                    "part_number": p,
-                    "episode_title": title_base if total_parts == 1 else f"{title_base} - Part {p}",
-                    "description": title_base,
-                    "tags": ["MiniMovie", "3DAnimation"],
-                    "posted": existing_posted.get(p, False),
-                    "scenes": sorted_scenes,
-                }
-            )
-        story["planned_episodes"] = episodes
-        story["total_parts"] = total_parts
-        story["completed_parts"] = sum(1 for ep in episodes if ep.get("posted") is True)
+        next_part["planned_episode"] = episode_obj
+        if not next_part.get("summary"):
+            narr_preview = " | ".join(str(sc.get("narration") or "").strip() for sc in sorted_scenes[:4])
+            next_part["summary"] = str(next_part.get("story") or narr_preview or default_ep_title)[:500]
+        _sync_story_episode_fields(story)
         uploader.save_json("stories.json", stories)
-        next_ep = next((ep for ep in episodes if not ep.get("posted", False)), None)
-        print(f"[series] Using {len(sorted_scenes)} user-defined scene(s) directly from story '{title_base}'.")
-        return story, next_ep
+        print(f"[series] Using {len(sorted_scenes)} user-defined scene(s) directly for '{title_base}' Part {part_number}.")
+        return story, episode_obj
 
+    # 2. Reuse existing planned_episode if already planned with enough scenes
+    existing_ep = next_part.get("planned_episode")
     if duration_minutes < 5:
-        existing_eps = story.get("planned_episodes")
-        if not isinstance(existing_eps, list) or len(existing_eps) < total_parts:
-            story = _plan_short_form_episodes(client, story, total_parts, duration_minutes)
-            uploader.save_json("stories.json", stories)
-        episodes = story.get("planned_episodes", [])
-        next_ep = next((ep for ep in episodes if isinstance(ep, dict) and not ep.get("posted", False)), None)
-        return story, next_ep
-
-    # Long-form (>= 5 minutes): ensure episode shells exist and expand the next unposted episode via 5 chapters
-    episodes = story.get("planned_episodes")
-    if not isinstance(episodes, list) or len(episodes) < total_parts:
-        existing_by_part = {
-            ep.get("part_number"): ep
-            for ep in (episodes or [])
-            if isinstance(ep, dict) and ep.get("part_number") is not None
-        }
-        episodes = []
-        for p in range(1, total_parts + 1):
-            if p in existing_by_part:
-                episodes.append(existing_by_part[p])
-            else:
-                title_base = str(story.get("title") or "MiniMovie").strip()
-                episodes.append(
-                    {
-                        "part_number": p,
-                        "episode_title": title_base if total_parts == 1 else f"{title_base} - Part {p}",
-                        "description": title_base,
-                        "tags": ["MiniMovie", "AnimatedFilm"],
-                        "posted": False,
-                        "scenes": [],
-                    }
-                )
-        story["planned_episodes"] = episodes
-        story["total_parts"] = total_parts
-        story["completed_parts"] = sum(1 for ep in episodes if ep.get("posted") is True)
-        uploader.save_json("stories.json", stories)
-
-    next_ep_idx = next(
-        (i for i, ep in enumerate(episodes) if isinstance(ep, dict) and not ep.get("posted", False)),
-        None,
-    )
-    if next_ep_idx is None:
-        return story, None
-
-    next_ep = episodes[next_ep_idx]
-    min_expected_scenes = max(15, int(target_scenes * 0.6))
-    if len(next_ep.get("scenes") or []) < min_expected_scenes:
-        bible, expanded_ep = _plan_long_form_episode(
-            client,
-            story,
-            int(next_ep.get("part_number", next_ep_idx + 1)),
-            total_parts,
-            duration_minutes,
+        if isinstance(existing_ep, dict) and len(existing_ep.get("scenes") or []) >= 1:
+            return story, existing_ep
+        merged_bible, episode_obj, part_summary = _plan_short_form_part(
+            client, story, next_part, total_parts, duration_minutes
         )
-        story["character_bible"] = bible
-        episodes[next_ep_idx] = expanded_ep
-        next_ep = expanded_ep
-        uploader.save_json("stories.json", stories)
+    else:
+        min_expected_scenes = max(15, int(target_scenes * 0.6))
+        if isinstance(existing_ep, dict) and len(existing_ep.get("scenes") or []) >= min_expected_scenes:
+            return story, existing_ep
+        merged_bible, episode_obj, part_summary = _plan_long_form_episode(
+            client, story, next_part, total_parts, duration_minutes
+        )
 
-    return story, next_ep
+    story["character_bible"] = _merge_character_bible(story.get("character_bible"), merged_bible)
+    next_part["planned_episode"] = episode_obj
+    if part_summary:
+        next_part["summary"] = part_summary
+    _sync_story_episode_fields(story)
+    uploader.save_json("stories.json", stories)
+    return story, episode_obj
 
 
 async def _synthesize_edge_tts(text: str, voice: str, output_mp3: Path) -> None:
@@ -941,17 +1076,18 @@ def sanitize_dhivehi_tts_text(text: str) -> str:
 def _synthesize_gemini_tts(
     client: genai.Client,
     text: str,
+    language: str,
     voice_style: str,
     output_mp3: Path,
 ) -> float:
-    """Synthesize Dhivehi audio directly via gemini-2.5-flash-preview-tts (response_modalities=['AUDIO'])."""
+    """Synthesize narration audio via gemini-2.5-flash-preview-tts and convert raw PCM to MP3 via ffmpeg."""
     global _GEMINI_TTS_UNAVAILABLE
 
-    voice_name = "Aoede" if "female" in voice_style.lower() else "Puck"
-    prompt = f"Read the following Dhivehi narration naturally and clearly:\n\n{text}"
+    voice_name = GEMINI_VOICE_MAP.get(voice_style, "Aoede")
+    prompt = f"Read this narration naturally and expressively in {language}: {text}"
 
     try:
-        resp = client.models.generate_content(
+        response = client.models.generate_content(
             model=GEMINI_TTS_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
@@ -972,7 +1108,7 @@ def _synthesize_gemini_tts(
 
     audio_bytes: bytes | None = None
     mime_type = ""
-    for cand in getattr(resp, "candidates", None) or []:
+    for cand in getattr(response, "candidates", None) or []:
         content = getattr(cand, "content", None)
         for part in getattr(content, "parts", None) or []:
             inline = getattr(part, "inline_data", None)
@@ -994,14 +1130,26 @@ def _synthesize_gemini_tts(
         elif "pcm" in mime_type or "l16" in mime_type or not mime_type:
             rate_match = re.search(r"rate=(\d+)", mime_type)
             sample_rate = int(rate_match.group(1)) if rate_match else 24000
-            tmp_audio = output_mp3.with_suffix(".wav")
-            with wave.open(str(tmp_audio), "wb") as wf:
-                wf.setnchannels(1)
-                wf.setsampwidth(2)
-                wf.setframerate(sample_rate)
-                wf.writeframes(audio_bytes)
+            tmp_audio = output_mp3.with_suffix(".pcm")
+            tmp_audio.write_bytes(audio_bytes)
             subprocess.run(
-                ["ffmpeg", "-y", "-i", str(tmp_audio), "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", str(output_mp3)],
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-f",
+                    "s16le",
+                    "-ar",
+                    str(sample_rate),
+                    "-ac",
+                    "1",
+                    "-i",
+                    str(tmp_audio),
+                    "-c:a",
+                    "libmp3lame",
+                    "-b:a",
+                    "128k",
+                    str(output_mp3),
+                ],
                 check=True,
                 capture_output=True,
             )
@@ -1021,7 +1169,34 @@ def _synthesize_gemini_tts(
     if not output_mp3.is_file() or output_mp3.stat().st_size == 0:
         raise RuntimeError(f"{GEMINI_TTS_MODEL} produced an empty MP3 file.")
 
-    print(f"[tts] Succeeded using Gemini TTS ({GEMINI_TTS_MODEL}, voice={voice_name}).")
+    print(f"[tts] Succeeded using Gemini TTS ({GEMINI_TTS_MODEL}, lang={language}, voice={voice_name}).")
+    return probe_audio_duration(output_mp3)
+
+
+def _generate_silent_mp3(text: str, output_mp3: Path) -> float:
+    """Create a silent MP3 track matching estimated reading duration if all TTS providers fail."""
+    words = len(str(text or "").split())
+    est_duration = max(3.0, min(20.0, max(words / 2.2, len(str(text or "")) / 14.0)))
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=r=44100:cl=stereo",
+            "-t",
+            f"{est_duration:.2f}",
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "128k",
+            str(output_mp3),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    print(f"[tts] Warning: generated silent fallback audio ({est_duration:.2f}s) so render continues cleanly.")
     return probe_audio_duration(output_mp3)
 
 
@@ -1032,12 +1207,27 @@ def generate_voiceover_mp3(
     output_mp3: Path,
     client: genai.Client | None = None,
 ) -> float:
-    """Generate scene MP3 voiceover via edge-tts or Gemini native TTS (never translating Dhivehi to English)."""
-    voice = resolve_voice(language, voice_style)
-    is_dhivehi = voice.startswith("dv-MV") or str(language or "").strip().lower() == "dhivehi"
+    """Generate scene MP3 voiceover via Gemini native TTS primary, falling back to edge-tts or silence."""
+    effective_language = detect_effective_language(language, text)
+    voice = resolve_voice(effective_language, voice_style)
+    is_dhivehi = voice.startswith("dv-MV") or effective_language.lower() == "dhivehi"
     last_err: Exception | None = None
 
     try:
+        # 1. Primary: Google Gemini native TTS (gemini-2.5-flash-preview-tts)
+        if client is not None and not _GEMINI_TTS_UNAVAILABLE:
+            gemini_waits = [5, 15]
+            for g_attempt in range(1, 4):
+                try:
+                    return _synthesize_gemini_tts(client, text, effective_language, voice_style, output_mp3)
+                except Exception as exc:  # noqa: BLE001
+                    last_err = exc
+                    print(f"[tts] Gemini TTS attempt {g_attempt}/3 failed ({effective_language}): {exc}")
+                    if _GEMINI_TTS_UNAVAILABLE or g_attempt == 3:
+                        break
+                    time.sleep(gemini_waits[g_attempt - 1])
+
+        # 2. Fallback: edge-tts (only if Gemini TTS hit quota or failed)
         if is_dhivehi:
             tts_text = sanitize_dhivehi_tts_text(text)
             for attempt in range(1, 3):
@@ -1047,38 +1237,25 @@ def generate_voiceover_mp3(
                         return probe_audio_duration(output_mp3)
                 except Exception as exc:  # noqa: BLE001
                     last_err = exc
-                    print(f"[tts] Dhivehi edge-tts attempt {attempt}/2 failed ({voice}): {exc}")
+                    print(f"[tts] Fallback Dhivehi edge-tts attempt {attempt}/2 failed ({voice}): {exc}")
                     if attempt == 1:
                         time.sleep(1.0)
+        else:
+            fallback_voice = VOICE_MAP_BY_LANGUAGE["English"].get(voice_style, VOICE_MAP_BY_LANGUAGE["English"][DEFAULT_VOICE_STYLE])
+            for attempt in range(1, 4):
+                chosen_voice = voice if attempt <= 2 else fallback_voice
+                try:
+                    asyncio.run(_synthesize_edge_tts(text, chosen_voice, output_mp3))
+                    if output_mp3.is_file() and output_mp3.stat().st_size > 0:
+                        return probe_audio_duration(output_mp3)
+                except Exception as exc:  # noqa: BLE001
+                    last_err = exc
+                    print(f"[tts] Fallback edge-tts attempt {attempt}/3 failed ({chosen_voice}): {exc}")
+                    time.sleep(2 * attempt)
 
-            # Never translate Dhivehi to English or pass Thaana to an English edge-tts voice; use Gemini native TTS
-            if client is not None and not _GEMINI_TTS_UNAVAILABLE:
-                gemini_waits = [5, 15, 30]
-                for g_attempt in range(1, 4):
-                    try:
-                        print(f"[tts] Synthesizing exact Dhivehi via {GEMINI_TTS_MODEL} (attempt {g_attempt}/3)...")
-                        return _synthesize_gemini_tts(client, text, voice_style, output_mp3)
-                    except Exception as exc:  # noqa: BLE001
-                        last_err = exc
-                        print(f"[tts] Gemini TTS attempt {g_attempt}/3 failed: {exc}")
-                        if _GEMINI_TTS_UNAVAILABLE or g_attempt == 3:
-                            break
-                        time.sleep(gemini_waits[g_attempt - 1])
-
-            raise RuntimeError(f"True Dhivehi TTS failed across edge-tts and {GEMINI_TTS_MODEL}: {last_err}")
-
-        fallback_voice = VOICE_MAP_BY_LANGUAGE["English"].get(voice_style, VOICE_MAP_BY_LANGUAGE["English"][DEFAULT_VOICE_STYLE])
-        for attempt in range(1, 4):
-            chosen_voice = voice if attempt <= 2 else fallback_voice
-            try:
-                asyncio.run(_synthesize_edge_tts(text, chosen_voice, output_mp3))
-                if output_mp3.is_file() and output_mp3.stat().st_size > 0:
-                    return probe_audio_duration(output_mp3)
-            except Exception as exc:  # noqa: BLE001
-                last_err = exc
-                print(f"[tts] Attempt {attempt}/3 failed ({chosen_voice}): {exc}")
-                time.sleep(2 * attempt)
-        raise RuntimeError(f"edge-tts failed after 3 attempts: {last_err}")
+        # 3. Zero-crash fallback: silent track matching estimated reading duration
+        print(f"[tts] All TTS providers failed ({last_err}); using silent audio track fallback.")
+        return _generate_silent_mp3(text, output_mp3)
     finally:
         time.sleep(1.0)
 
@@ -1495,16 +1672,20 @@ def main() -> int:
         return 0
 
     part_number = int(next_ep.get("part_number", 1))
-    total_parts = int(story.get("total_parts") or 1)
+    total_parts = len(normalize_story_parts(story))
     duration_minutes = max(0.5, float(story.get("duration_minutes") or 10))
-    language = str(story.get("language") or "English").strip()
+    scenes = next_ep.get("scenes") or []
+    sample_narrations = " ".join(str(sc.get("narration") or "") for sc in scenes[:5] if isinstance(sc, dict))
+    language = detect_effective_language(
+        str(story.get("language") or "English"),
+        f"{story.get('story', '')} {sample_narrations}",
+    )
     aspect_ratio = str(story.get("aspect_ratio") or "9:16").strip()
     width, height, zoom_w, zoom_h = resolve_dimensions(aspect_ratio)
 
     episode_title = str(next_ep.get("episode_title") or f"{story.get('title', 'MiniMovie')} - Part {part_number}").strip()
     description = str(next_ep.get("description") or "").strip()
     tags = next_ep.get("tags") or []
-    scenes = next_ep.get("scenes") or []
 
     print(
         f"[episode] Generating Part {part_number}/{total_parts} ({duration_minutes}m target, {language}, {aspect_ratio} {width}x{height}): "
@@ -1589,8 +1770,7 @@ def main() -> int:
                 f"(status={story.get('status')})."
             )
             if is_completed:
-                print("[series] Story completed! Cleaning up unused character images...")
-                uploader.cleanup_unused_character_images(story)
+                print("[series] All current parts completed! Character reference photos preserved for '+ Add Next Part'.")
     finally:
         if work_dir.exists():
             shutil.rmtree(work_dir, ignore_errors=True)

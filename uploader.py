@@ -388,11 +388,31 @@ def advance_schedule_next_day_mvt(scheduled_str: str) -> str:
 
 
 def mark_story_episode_posted(story: dict[str, Any], part_number: int | None) -> tuple[dict[str, Any], bool]:
-    """Mark matching episode posted=True inside a story object and update completion/schedule."""
+    """Mark matching part/episode posted=True inside a story object (unlimited parts) and update schedule."""
+    parts = story.get("parts")
     episodes = story.get("planned_episodes")
     if not isinstance(episodes, list):
         episodes = story.get("episodes") if isinstance(story.get("episodes"), list) else []
         story["planned_episodes"] = episodes
+
+    if isinstance(parts, list) and len(parts) > 0:
+        matched_part = False
+        for p in parts:
+            if not isinstance(p, dict):
+                continue
+            if part_number is not None and p.get("part_number") == part_number:
+                p["posted"] = True
+                if isinstance(p.get("planned_episode"), dict):
+                    p["planned_episode"]["posted"] = True
+                matched_part = True
+                break
+        if not matched_part:
+            for p in parts:
+                if isinstance(p, dict) and not p.get("posted", False):
+                    p["posted"] = True
+                    if isinstance(p.get("planned_episode"), dict):
+                        p["planned_episode"]["posted"] = True
+                    break
 
     matched = False
     for ep in episodes:
@@ -408,6 +428,23 @@ def mark_story_episode_posted(story: dict[str, Any], part_number: int | None) ->
             if isinstance(ep, dict) and not ep.get("posted", False):
                 ep["posted"] = True
                 break
+
+    if isinstance(parts, list) and len(parts) > 0:
+        total_parts = len(parts)
+        completed = sum(1 for p in parts if isinstance(p, dict) and p.get("posted") is True)
+        story["total_parts"] = total_parts
+        story["completed_parts"] = completed
+        next_part = next((p for p in parts if isinstance(p, dict) and not p.get("posted", False)), None)
+        is_completed = next_part is None
+        if is_completed:
+            story["status"] = "completed"
+        else:
+            story["status"] = "scheduled"
+            next_sched = str(next_part.get("scheduled_datetime_mvt") or "").strip()
+            story["scheduled_datetime_mvt"] = next_sched or advance_schedule_next_day_mvt(
+                story.get("scheduled_datetime_mvt", "")
+            )
+        return story, is_completed
 
     total_parts = int(story.get("total_parts") or len(episodes) or 1)
     completed = sum(1 for ep in episodes if isinstance(ep, dict) and ep.get("posted") is True)
@@ -465,15 +502,12 @@ def publish_approved_video() -> None:
             None,
         )
         if target_story is not None:
-            target_story, is_completed = mark_story_episode_posted(target_story, part_number)
+            target_story, _ = mark_story_episode_posted(target_story, part_number)
             save_json("stories.json", stories)
             print(
                 f"[publish] Updated '{target_story.get('title')}' in stories.json "
                 f"({target_story.get('completed_parts')}/{target_story.get('total_parts')}, status={target_story.get('status')})."
             )
-            if is_completed:
-                print("[publish] Story completed! Cleaning up unused character images...")
-                cleanup_unused_character_images(target_story)
         else:
             print(f"[publish] Warning: matching story (story_id={story_id}, title={series_title}) not found in stories.json.")
 
