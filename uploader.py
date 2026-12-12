@@ -161,7 +161,7 @@ def upload_to_youtube(
     description: str,
     tags: list[str] | str | None = None,
 ) -> str:
-    """Upload a video to YouTube as private (categoryId=24) using OAuth refresh token credentials."""
+    """Upload a video to YouTube as public (categoryId=24) using OAuth refresh token credentials."""
     client_id = os.environ.get("YT_CLIENT_ID", "").strip()
     client_secret = os.environ.get("YT_CLIENT_SECRET", "").strip()
     refresh_token = os.environ.get("YT_REFRESH_TOKEN", "").strip()
@@ -191,8 +191,9 @@ def upload_to_youtube(
             "categoryId": "24",
         },
         "status": {
-            "privacyStatus": "private",
+            "privacyStatus": "public",
             "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": True,
         },
     }
 
