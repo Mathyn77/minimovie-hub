@@ -173,10 +173,15 @@ def discover_fallback_gemini_models(client: genai.Client, exclude_models: set[st
 def generate_content_with_fallback(
     client: genai.Client,
     contents: Any,
-    config: types.GenerateContentConfig,
+    config: types.GenerateContentConfig | None = None,
 ) -> Any:
     """Call generate_content on primary model with 10s/20s/30s retries, then live model fallback."""
     global _ACTIVE_MODEL
+
+    if config is None:
+        config = types.GenerateContentConfig(response_mime_type="application/json", temperature=0.7)
+    elif not getattr(config, "response_mime_type", None):
+        config.response_mime_type = "application/json"
 
     primary = _ACTIVE_MODEL or MODEL_NAME
     retry_waits = [10, 20, 30]
@@ -230,13 +235,91 @@ def generate_content_with_fallback(
     raise RuntimeError(f"All Gemini models failed. Last error: {last_err}")
 
 
-def _extract_json_text(raw_text: str) -> Any:
-    """Parse JSON safely even if wrapped in markdown fences."""
-    cleaned = (raw_text or "").strip()
+def _clean_json_candidates(raw_text: str) -> list[str]:
+    """Strip markdown code fences, BOM, and trailing commas to produce clean JSON candidates."""
+    cleaned = (raw_text or "").lstrip("\ufeff").strip()
     fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned, re.IGNORECASE)
     if fence_match:
         cleaned = fence_match.group(1).strip()
-    return json.loads(cleaned)
+    else:
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+
+    no_trailing_commas = re.sub(r",(\s*[}\]])", r"\1", cleaned)
+    candidates = [no_trailing_commas]
+
+    first_brace = no_trailing_commas.find("{")
+    last_brace = no_trailing_commas.rfind("}")
+    if first_brace != -1 and last_brace > first_brace:
+        candidates.append(re.sub(r",(\s*[}\]])", r"\1", no_trailing_commas[first_brace : last_brace + 1]))
+
+    first_bracket = no_trailing_commas.find("[")
+    last_bracket = no_trailing_commas.rfind("]")
+    if first_bracket != -1 and last_bracket > first_bracket:
+        candidates.append(re.sub(r",(\s*[}\]])", r"\1", no_trailing_commas[first_bracket : last_bracket + 1]))
+
+    return list(dict.fromkeys(c for c in candidates if c))
+
+
+def _try_loads_candidates(candidates: list[str]) -> Any:
+    last_err: json.JSONDecodeError | None = None
+    for cand in candidates:
+        for strict in (True, False):
+            try:
+                return json.loads(cand, strict=strict)
+            except json.JSONDecodeError as exc:
+                last_err = exc
+    if last_err is not None:
+        raise last_err
+    raise json.JSONDecodeError("Empty JSON response", "", 0)
+
+
+def parse_json_safely(text: str, client: genai.Client | None = None) -> Any:
+    """Strip fences & trailing commas; repair broken JSON via Gemini if json.loads() still fails."""
+    candidates = _clean_json_candidates(text)
+    try:
+        return _try_loads_candidates(candidates)
+    except json.JSONDecodeError as parse_err:
+        if client is None or not (text or "").strip():
+            raise parse_err
+
+        print(f"[gemini] JSONDecodeError ({parse_err}). Asking Gemini to repair malformed JSON...")
+        repair_prompt = (
+            "The following JSON output is malformed and failed json.loads(). "
+            "Fix all syntax errors (unescaped quotes, trailing commas, missing brackets/braces, or truncated tail) "
+            "while preserving all content. Return ONLY valid, strict JSON:\n\n"
+            f"{text[:30000]}"
+        )
+        repair_resp = generate_content_with_fallback(
+            client,
+            repair_prompt,
+            types.GenerateContentConfig(response_mime_type="application/json", temperature=0.0),
+        )
+        repaired_candidates = _clean_json_candidates(getattr(repair_resp, "text", "") or "")
+        return _try_loads_candidates(repaired_candidates)
+
+
+def generate_json_with_fallback(
+    client: genai.Client,
+    contents: Any,
+    config: types.GenerateContentConfig | None = None,
+    label: str = "Gemini JSON",
+) -> Any:
+    """Generate JSON from Gemini and parse safely, retrying the prompt/chapter call once on JSONDecodeError."""
+    base_cfg = config or types.GenerateContentConfig(response_mime_type="application/json", temperature=0.7)
+    base_cfg.response_mime_type = "application/json"
+
+    for attempt in range(1, 3):
+        resp = generate_content_with_fallback(client, contents, base_cfg)
+        raw_text = getattr(resp, "text", "") or ""
+        try:
+            return parse_json_safely(raw_text, client=client)
+        except json.JSONDecodeError as exc:
+            print(f"[gemini] {label} parse failed on attempt {attempt}/2: {exc}")
+            if attempt == 2:
+                raise
+            print(f"[gemini] Retrying {label} once due to JSONDecodeError...")
+            base_cfg = types.GenerateContentConfig(response_mime_type="application/json", temperature=0.4)
 
 
 def _story_is_pending(story: dict[str, Any], pending_video: dict[str, Any]) -> bool:
@@ -444,12 +527,12 @@ Return ONLY valid JSON:
 
     contents.append(planning_prompt)
     print(f"[gemini] Planning {total_parts} short episode(s) in {language} ({aspect_ratio}) for '{title}'...")
-    response = generate_content_with_fallback(
+    plan = generate_json_with_fallback(
         client,
         contents,
         types.GenerateContentConfig(response_mime_type="application/json", temperature=0.7),
+        label="short-form episode plan",
     )
-    plan = _extract_json_text(response.text)
     if not isinstance(plan, dict):
         raise RuntimeError("Gemini returned invalid series plan format.")
 
@@ -559,12 +642,12 @@ Return ONLY valid JSON:
 
     contents.append(outline_prompt)
     print(f"[gemini] Stage 1/2: Creating 5-chapter outline ({duration_minutes}m / ~{target_scenes} scenes) for '{title}'...")
-    outline_resp = generate_content_with_fallback(
+    outline = generate_json_with_fallback(
         client,
         contents,
         types.GenerateContentConfig(response_mime_type="application/json", temperature=0.7),
+        label="5-chapter outline",
     )
-    outline = _extract_json_text(outline_resp.text)
     if not isinstance(outline, dict):
         raise RuntimeError("Gemini returned invalid 5-chapter outline.")
 
@@ -615,12 +698,12 @@ Return ONLY valid JSON:
 """.strip()
 
         print(f"[gemini] Stage 2/2: Expanding Chapter {ch_idx}/5 ('{ch_title}') into {min_ch_scenes}-{scenes_per_chapter} scenes...")
-        ch_resp = generate_content_with_fallback(
+        ch_data = generate_json_with_fallback(
             client,
             chapter_prompt,
             types.GenerateContentConfig(response_mime_type="application/json", temperature=0.7),
+            label=f"chapter {ch_idx}/5 expansion",
         )
-        ch_data = _extract_json_text(ch_resp.text)
         ch_scenes = _normalize_scene_list((ch_data or {}).get("scenes") or [], framing_label, title)
         if not ch_scenes:
             raise RuntimeError(f"Chapter {ch_idx} returned 0 scenes.")
