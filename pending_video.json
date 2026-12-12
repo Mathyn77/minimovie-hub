@@ -11,10 +11,10 @@
     "Funny"
   ],
   "video_url": "https://github.com/Mathyn77/minimovie-hub/releases/download/pending-approval/episode_part_2.mp4",
-  "asset_api_url": "https://api.github.com/repos/Mathyn77/minimovie-hub/releases/assets/869014921",
-  "asset_id": 869014921,
-  "release_id": 479240948,
+  "asset_api_url": "https://api.github.com/repos/Mathyn77/minimovie-hub/releases/assets/869370384",
+  "asset_id": 869370384,
+  "release_id": 479324504,
   "release_tag": "pending-approval",
   "approved": false,
-  "created_at": "2026-12-12T07:02:47.604167+00:00"
+  "created_at": "2026-12-12T09:06:25.242378+00:00"
 }
