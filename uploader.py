@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ GITHUB_API_VERSION = "2022-11-28"
 YOUTUBE_TOKEN_URI = "https://oauth2.googleapis.com/token"
 TIKTOK_TOKEN_URL = "https://open.tiktokapis.com/v2/oauth/token/"
 TIKTOK_INBOX_INIT_URL = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
+MVT_TZ = timezone(timedelta(hours=5))
 
 
 def load_json(path: str | Path, default: Any) -> Any:
@@ -49,10 +51,11 @@ def _normalize_rel_path(raw_path: str) -> str:
     return str(raw_path or "").strip().replace("\\", "/").lstrip("/")
 
 
-def cleanup_unused_character_images(series_data: dict[str, Any]) -> list[str]:
-    """Delete assets/characters/ images from series_data that are not in cast_library.json or stories.json."""
+def cleanup_unused_character_images(finished_story: dict[str, Any]) -> list[str]:
+    """Delete assets/characters/ images from finished_story not protected by cast_library.json or other stories."""
     cast_library = load_json("cast_library.json", [])
     stories = load_json("stories.json", [])
+    finished_id = (finished_story or {}).get("id")
 
     protected: set[str] = set()
     if isinstance(cast_library, list):
@@ -64,13 +67,15 @@ def cleanup_unused_character_images(series_data: dict[str, Any]) -> list[str]:
         for story in stories:
             if not isinstance(story, dict):
                 continue
+            if finished_id and story.get("id") == finished_id:
+                continue
             for char in story.get("characters", []) or []:
                 if isinstance(char, dict) and char.get("image_path"):
                     protected.add(_normalize_rel_path(char["image_path"]))
 
     deleted: list[str] = []
     seen: set[str] = set()
-    for char in (series_data or {}).get("characters", []) or []:
+    for char in (finished_story or {}).get("characters", []) or []:
         if not isinstance(char, dict):
             continue
         rel_path = _normalize_rel_path(char.get("image_path", ""))
@@ -81,7 +86,7 @@ def cleanup_unused_character_images(series_data: dict[str, Any]) -> list[str]:
         if not rel_path.startswith("assets/characters/"):
             continue
         if rel_path in protected:
-            print(f"[cleanup] Preserving protected library/queued image: {rel_path}")
+            print(f"[cleanup] Preserving protected library/other-story image: {rel_path}")
             continue
 
         disk_path = ROOT_DIR / rel_path
@@ -225,7 +230,7 @@ def upload_to_tiktok(
     tags: list[str] | str | None = None,
 ) -> dict[str, Any]:
     """Upload a video to TikTok Inbox Drafts via Content Posting API v2, or skip gracefully if unconfigured."""
-    del title, description, tags  # Inbox draft endpoint accepts video file binary; caption is edited in TikTok app.
+    del title, description, tags
     refresh_token = os.environ.get("TIKTOK_REFRESH_TOKEN", "").strip()
     if not refresh_token:
         print("[tiktok] TIKTOK_REFRESH_TOKEN is not set. Skipping TikTok upload gracefully.")
@@ -237,7 +242,6 @@ def upload_to_tiktok(
         print("[tiktok] TIKTOK_CLIENT_KEY or TIKTOK_CLIENT_SECRET missing. Skipping TikTok upload gracefully.")
         return {"skipped": True, "reason": "TIKTOK_CLIENT_KEY/SECRET not set"}
 
-    # 1. Refresh OAuth2 access token
     token_resp = requests.post(
         TIKTOK_TOKEN_URL,
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -256,7 +260,6 @@ def upload_to_tiktok(
     if not access_token:
         raise RuntimeError(f"TikTok token response missing access_token: {token_json}")
 
-    # 2. Compute chunk sizing per TikTok Content Posting API v2 rules
     video_file = Path(video_path)
     file_size = video_file.stat().st_size
     if file_size == 0:
@@ -270,7 +273,6 @@ def upload_to_tiktok(
         chunk_size = 10 * 1024 * 1024
         total_chunk_count = max(1, file_size // chunk_size)
 
-    # 3. Initialize Inbox Draft (video.upload)
     init_resp = requests.post(
         TIKTOK_INBOX_INIT_URL,
         headers={
@@ -301,15 +303,11 @@ def upload_to_tiktok(
     if not upload_url:
         raise RuntimeError(f"TikTok init missing upload_url: {init_json}")
 
-    # 4. Stream chunks
     print(f"[tiktok] Uploading {file_size} bytes in {total_chunk_count} chunk(s) to Inbox Drafts...")
     with video_file.open("rb") as fh:
         for idx in range(total_chunk_count):
             start = idx * chunk_size
-            if idx == total_chunk_count - 1:
-                bytes_to_read = file_size - start
-            else:
-                bytes_to_read = chunk_size
+            bytes_to_read = (file_size - start) if idx == total_chunk_count - 1 else chunk_size
             chunk = fh.read(bytes_to_read)
             end = start + len(chunk) - 1
 
@@ -376,11 +374,25 @@ def _download_pending_video(pending: dict[str, Any], dest_path: Path, gh_token: 
     raise RuntimeError(f"Failed to download pending video: {last_err}")
 
 
-def mark_episode_posted(current_series: dict[str, Any], part_number: int | None) -> tuple[dict[str, Any], bool]:
-    """Mark matching episode posted=True and update dashboard progress fields."""
-    episodes = current_series.get("episodes", [])
+def advance_schedule_next_day_mvt(scheduled_str: str) -> str:
+    """Advance an MVT datetime string by +1 day (keeping the configured hour/minute) if it is already due."""
+    now_mvt = datetime.now(MVT_TZ).replace(tzinfo=None)
+    try:
+        dt = datetime.fromisoformat(str(scheduled_str).strip()[:16])
+    except ValueError:
+        dt = now_mvt.replace(hour=19, minute=0, second=0, microsecond=0)
+
+    while dt <= now_mvt:
+        dt += timedelta(days=1)
+    return dt.strftime("%Y-%m-%dT%H:%M")
+
+
+def mark_story_episode_posted(story: dict[str, Any], part_number: int | None) -> tuple[dict[str, Any], bool]:
+    """Mark matching episode posted=True inside a story object and update completion/schedule."""
+    episodes = story.get("planned_episodes")
     if not isinstance(episodes, list):
-        return current_series, False
+        episodes = story.get("episodes") if isinstance(story.get("episodes"), list) else []
+        story["planned_episodes"] = episodes
 
     matched = False
     for ep in episodes:
@@ -397,17 +409,26 @@ def mark_episode_posted(current_series: dict[str, Any], part_number: int | None)
                 ep["posted"] = True
                 break
 
+    total_parts = int(story.get("total_parts") or len(episodes) or 1)
     completed = sum(1 for ep in episodes if isinstance(ep, dict) and ep.get("posted") is True)
-    next_ep = next((ep for ep in episodes if isinstance(ep, dict) and not ep.get("posted", False)), None)
-    current_series["completed_parts"] = completed
-    current_series["current_part"] = next_ep.get("part_number", 7) if next_ep else 7
+    if not episodes and part_number:
+        completed = max(int(story.get("completed_parts") or 0), int(part_number))
 
-    all_posted = len(episodes) > 0 and all(isinstance(ep, dict) and ep.get("posted") is True for ep in episodes)
-    return current_series, all_posted
+    story["total_parts"] = total_parts
+    story["completed_parts"] = min(completed, total_parts)
+
+    is_completed = story["completed_parts"] >= total_parts
+    if is_completed:
+        story["status"] = "completed"
+    else:
+        story["status"] = "scheduled"
+        story["scheduled_datetime_mvt"] = advance_schedule_next_day_mvt(story.get("scheduled_datetime_mvt", ""))
+
+    return story, is_completed
 
 
 def publish_approved_video() -> None:
-    """Download approved pending video, publish to socials, update state JSONs, and delete release."""
+    """Download approved pending video, publish to socials, update stories.json, and delete release."""
     pending = load_json("pending_video.json", {})
     if not isinstance(pending, dict) or not pending:
         print("[publish] pending_video.json is empty. Nothing to publish.")
@@ -417,6 +438,8 @@ def publish_approved_video() -> None:
     description = str(pending.get("description") or "").strip()
     tags = pending.get("tags") or []
     part_number = pending.get("part_number")
+    story_id = str(pending.get("story_id") or "").strip()
+    series_title = str(pending.get("series_title") or "").strip()
     release_tag = str(pending.get("release_tag") or "pending-approval").strip()
 
     gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
@@ -430,14 +453,29 @@ def publish_approved_video() -> None:
         if tmp_video.exists():
             tmp_video.unlink()
 
-    current_series = load_json("current_series.json", {})
-    if isinstance(current_series, dict) and current_series:
-        current_series, all_posted = mark_episode_posted(current_series, part_number)
-        save_json("current_series.json", current_series)
-        print(f"[publish] Updated current_series.json (completed_parts={current_series.get('completed_parts')}/7).")
-        if all_posted:
-            print("[publish] All 7 parts posted! Cleaning up unused character images...")
-            cleanup_unused_character_images(current_series)
+    stories = load_json("stories.json", [])
+    if isinstance(stories, list):
+        target_story = next(
+            (
+                s
+                for s in stories
+                if isinstance(s, dict)
+                and ((story_id and s.get("id") == story_id) or (not story_id and series_title and s.get("title") == series_title))
+            ),
+            None,
+        )
+        if target_story is not None:
+            target_story, is_completed = mark_story_episode_posted(target_story, part_number)
+            save_json("stories.json", stories)
+            print(
+                f"[publish] Updated '{target_story.get('title')}' in stories.json "
+                f"({target_story.get('completed_parts')}/{target_story.get('total_parts')}, status={target_story.get('status')})."
+            )
+            if is_completed:
+                print("[publish] Story completed! Cleaning up unused character images...")
+                cleanup_unused_character_images(target_story)
+        else:
+            print(f"[publish] Warning: matching story (story_id={story_id}, title={series_title}) not found in stories.json.")
 
     save_json("pending_video.json", {})
     print("[publish] Reset pending_video.json to {}.")

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MiniMovie Hub — Studio Dashboard</title>
+  <title>MiniMovie Hub — Admin Panel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -41,8 +41,8 @@
       background-size: 28px 28px;
     }
     ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
     }
     ::-webkit-scrollbar-track {
       background: #09090b;
@@ -87,7 +87,7 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- SECTION 1: GITHUB CONNECTION SCREEN                       -->
+  <!-- GITHUB CONNECTION SCREEN                                  -->
   <!-- ========================================================= -->
   <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 studio-grid relative overflow-hidden">
     <div class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[540px] h-[540px] rounded-full bg-indigo-600/15 blur-3xl"></div>
@@ -101,12 +101,12 @@
         </div>
         <div>
           <h1 class="text-xl font-bold tracking-tight text-white">MiniMovie Hub</h1>
-          <p class="text-xs text-zinc-400">Automated Story &amp; Video Studio</p>
+          <p class="text-xs text-zinc-400">Admin Panel &amp; Video Automation</p>
         </div>
       </div>
 
       <p class="text-sm text-zinc-400 mb-6 leading-relaxed">
-        Connect your GitHub repository to manage pending video approvals, cast characters, story queues, and daily automation schedules.
+        Connect your GitHub repository to create stories, schedule episodes in Maldives Time (MVT), review generated videos, and manage your Cast Library.
       </p>
 
       <form id="auth-form" class="space-y-4">
@@ -117,7 +117,7 @@
             type="text"
             autocomplete="username"
             required
-            placeholder="e.g. octocat"
+            placeholder="e.g. Mathyn77"
             class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
           />
         </div>
@@ -161,7 +161,7 @@
             </button>
           </div>
           <p class="mt-2 text-[11px] text-zinc-500 leading-relaxed">
-            Requires <code class="text-zinc-300 bg-white/5 px-1 py-0.5 rounded">repo</code> and <code class="text-zinc-300 bg-white/5 px-1 py-0.5 rounded">workflow</code> scopes (or fine-grained Contents + Actions write access). Saved locally in your browser.
+            Requires <code class="text-zinc-300 bg-white/5 px-1 py-0.5 rounded">repo</code> and <code class="text-zinc-300 bg-white/5 px-1 py-0.5 rounded">workflow</code> scopes (or fine-grained Contents + Actions write access).
           </p>
         </div>
 
@@ -182,403 +182,752 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- MAIN AUTHENTICATED DASHBOARD                              -->
+  <!-- ADMIN PANEL SHELL (LEFT SIDEBAR + MAIN AREA)              -->
   <!-- ========================================================= -->
-  <div id="dashboard-screen" class="hidden min-h-screen flex flex-col">
+  <div id="dashboard-screen" class="hidden min-h-screen flex flex-col lg:flex-row">
 
-    <!-- Sticky Header -->
-    <header class="sticky top-0 z-40 bg-obsidian-950/85 backdrop-blur-xl border-b border-white/10">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
+    <!-- Mobile Top Header -->
+    <header class="lg:hidden sticky top-0 z-30 bg-obsidian-950/90 backdrop-blur-xl border-b border-white/10 px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-label="Open navigation sidebar"
+          class="p-2 -ml-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition"
+        >
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+          </svg>
+        </button>
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <span class="font-bold text-sm text-white truncate">MiniMovie Hub</span>
+      </div>
+
+      <button
+        id="mobile-sync-btn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition"
+      >
+        <svg class="w-3.5 h-3.5 sync-spinner-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+        <span>Sync</span>
+      </button>
+    </header>
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- ======================================================= -->
+    <!-- 1. LEFT ADMIN SIDEBAR NAVIGATION                        -->
+    <!-- ======================================================= -->
+    <aside
+      id="admin-sidebar"
+      class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-72 shrink-0 bg-obsidian-900 border-r border-white/10 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out"
+    >
+      <!-- Top Branding + Sync -->
+      <div class="p-4 border-b border-white/10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
             <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
             </svg>
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="text-sm sm:text-base font-bold text-white truncate">MiniMovie Hub</span>
-              <span id="header-repo-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/5 border border-white/10 text-zinc-300 truncate max-w-[220px]"></span>
-            </div>
-            <p id="header-sync-status" class="text-[11px] text-zinc-500 truncate">Ready</p>
+            <div class="text-sm font-bold text-white truncate">MiniMovie Hub</div>
+            <div id="sidebar-repo-label" class="text-[11px] text-zinc-400 truncate">connecting...</div>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
           <button
             id="sync-btn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition disabled:opacity-50"
+            title="Sync with GitHub"
+            class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 transition disabled:opacity-50"
           >
-            <svg id="sync-icon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg class="w-4 h-4 sync-spinner-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
             </svg>
-            <span class="hidden xs:inline sm:inline">Sync</span>
           </button>
-
           <button
-            id="logout-btn"
+            id="mobile-close-sidebar-btn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 transition"
+            aria-label="Close sidebar"
+            class="lg:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 hover:text-white transition"
           >
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
-            <span>Logout</span>
           </button>
         </div>
       </div>
 
-      <!-- Quick Jump Nav Pills -->
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <a id="nav-pill-pending" href="#pending-section" class="hidden shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
-          Pending Approval
-        </a>
-        <a href="#builder-section" class="shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
-          New Story &amp; Cast
-        </a>
-        <a href="#queue-series-section" class="shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
-          7-Day Series &amp; Queue
-        </a>
-        <a href="#settings-section" class="shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
-          Schedule &amp; Settings
-        </a>
+      <!-- Primary Action: + New Story -->
+      <div class="p-4 pb-2">
+        <button
+          id="sidebar-new-story-btn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>+ New Story</span>
+        </button>
       </div>
-    </header>
 
-    <!-- Main Content Container -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      <!-- Navigation Links -->
+      <nav class="px-3 py-2 space-y-1">
+        <button
+          id="nav-overview-btn"
+          type="button"
+          class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-zinc-300 hover:bg-white/5 transition"
+        >
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
+            <span>All Stories Overview</span>
+          </span>
+          <span id="sidebar-total-count" class="px-2 py-0.5 rounded-full text-[11px] bg-white/5 text-zinc-400">0</span>
+        </button>
 
-      <!-- ========================================================= -->
-      <!-- SECTION 2: PENDING APPROVAL CARD (TOP BANNER)             -->
-      <!-- ========================================================= -->
-      <section id="pending-section" class="hidden scroll-mt-28">
-        <div class="rounded-3xl bg-gradient-to-br from-amber-500/10 via-obsidian-900 to-indigo-500/10 border border-amber-500/30 shadow-2xl overflow-hidden">
-          <div class="px-5 sm:px-7 py-4 border-b border-amber-500/20 flex flex-wrap items-center justify-between gap-3 bg-amber-500/5">
-            <div class="flex items-center gap-2.5">
-              <span class="relative flex h-2.5 w-2.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
-              </span>
-              <h2 class="text-base sm:text-lg font-bold text-white">Pending Video Approval</h2>
-            </div>
-            <span id="pending-status-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/30">
-              Action Required — Pending Approval
-            </span>
+        <button
+          id="nav-settings-btn"
+          type="button"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-zinc-300 hover:bg-white/5 transition"
+        >
+          <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Cast Library &amp; Settings</span>
+        </button>
+      </nav>
+
+      <!-- MY STORIES Divider + Live Story List -->
+      <div class="px-4 pt-3 pb-2 flex items-center justify-between border-t border-white/10 mt-1">
+        <span class="text-[11px] font-bold uppercase tracking-widest text-zinc-500">MY STORIES</span>
+        <span class="text-[10px] text-zinc-600 flex items-center gap-2">
+          <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Review</span>
+          <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>Sched</span>
+          <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Done</span>
+        </span>
+      </div>
+
+      <div id="sidebar-stories-list" class="flex-1 overflow-y-auto px-3 pb-4 space-y-1"></div>
+
+      <!-- Sidebar Footer Status -->
+      <div class="p-3.5 border-t border-white/10 text-[11px] text-zinc-500 flex items-center justify-between gap-2">
+        <span id="header-sync-status" class="truncate">Ready</span>
+        <span class="shrink-0 text-zinc-600">MVT (UTC+5)</span>
+      </div>
+    </aside>
+
+    <!-- ======================================================= -->
+    <!-- MAIN WORKSPACE AREA                                     -->
+    <!-- ======================================================= -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto space-y-6">
+
+      <!-- ===================================================== -->
+      <!-- VIEW A: ALL STORIES OVERVIEW                          -->
+      <!-- ===================================================== -->
+      <section id="view-overview" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">All Stories Overview</h1>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Manage scheduled episodes, review pending renders, or launch a new story.</p>
           </div>
-
-          <div class="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Video Preview -->
-            <div class="lg:col-span-5 space-y-2.5">
-              <div class="rounded-2xl overflow-hidden bg-black border border-white/10 aspect-video flex items-center justify-center relative">
-                <video
-                  id="pending-video-player"
-                  controls
-                  playsinline
-                  preload="metadata"
-                  class="w-full h-full object-contain"
-                ></video>
-                <div id="pending-video-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-obsidian-950/90">
-                  <svg class="w-9 h-9 text-zinc-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
-                  </svg>
-                  <p id="pending-video-fallback-text" class="text-xs text-zinc-400">Preview unavailable for this file path.</p>
-                </div>
-              </div>
-              <p id="pending-video-meta" class="text-[11px] text-zinc-400 truncate"></p>
-            </div>
-
-            <!-- Editable Metadata & Approval Actions -->
-            <div class="lg:col-span-7 space-y-4">
-              <div>
-                <label for="pending-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Video Title</label>
-                <input
-                  id="pending-title"
-                  type="text"
-                  placeholder="Enter video title..."
-                  class="w-full rounded-xl bg-obsidian-950/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:border-amber-500 transition"
-                />
-              </div>
-
-              <div>
-                <label for="pending-description" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Description &amp; Tags</label>
-                <textarea
-                  id="pending-description"
-                  rows="4"
-                  placeholder="Enter video description..."
-                  class="w-full rounded-xl bg-obsidian-950/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:border-amber-500 transition resize-y"
-                ></textarea>
-              </div>
-
-              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-                <button
-                  id="approve-video-btn"
-                  type="button"
-                  class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/20 disabled:opacity-50 flex items-center justify-center gap-2 transition"
-                >
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                  </svg>
-                  <span>Save Edits &amp; Approve Upload</span>
-                </button>
-
-                <button
-                  id="reject-video-btn"
-                  type="button"
-                  class="py-2.5 px-4 rounded-xl text-sm font-semibold text-rose-200 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/35 disabled:opacity-50 flex items-center justify-center gap-2 transition"
-                >
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                  </svg>
-                  <span>Reject &amp; Regenerate</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <button
+            id="overview-new-story-btn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 transition"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>+ New Story</span>
+          </button>
         </div>
+
+        <!-- KPI Summary Cards -->
+        <div id="overview-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+        <!-- Stories Grid -->
+        <div id="overview-stories-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- ========================================================= -->
-      <!-- SECTION 3: ADD NEW STORY & CHARACTER BUILDER              -->
-      <!-- ========================================================= -->
-      <section id="builder-section" class="scroll-mt-28 rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl overflow-hidden">
-        <div class="px-5 sm:px-7 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+      <!-- ===================================================== -->
+      <!-- VIEW B: DEDICATED "+ NEW STORY" PAGE                  -->
+      <!-- ===================================================== -->
+      <section id="view-create" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">Add New Story &amp; Character Builder</h2>
-            <p class="text-xs text-zinc-400 mt-0.5">Queue a new 7-part mini-movie story with compressed character reference portraits.</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Create New Story</h1>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Configure script, language, aspect ratio, MVT schedule, and cast references.</p>
           </div>
-          <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
-            stories.json + assets/characters/
-          </span>
         </div>
 
-        <form id="story-form" class="p-5 sm:p-7 space-y-6">
+        <form id="create-story-form" class="rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl p-5 sm:p-7 space-y-6">
           <div class="grid grid-cols-1 gap-5">
             <div>
-              <label for="story-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Series Title</label>
+              <label for="create-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Story Title</label>
               <input
-                id="story-title"
+                id="create-title"
                 type="text"
+                dir="auto"
                 required
-                placeholder="e.g. Shadows Over Male' Harbor"
-                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
+                placeholder="e.g. Shadows Over Male' Harbor or ހުތުރު ފިޔަކެއް"
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
               />
             </div>
 
             <div>
-              <label for="story-plot" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Story Plot / Script Notes</label>
+              <label for="create-story" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Story Plot / Script</label>
               <textarea
-                id="story-plot"
-                rows="4"
+                id="create-story"
+                rows="6"
+                dir="auto"
                 required
-                placeholder="Outline the 7-day arc, key twists, tone, visual setting, and pacing notes..."
-                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition resize-y"
+                placeholder="Write the full plot, script notes, or scene breakdown..."
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y"
               ></textarea>
             </div>
-
-            <label class="flex items-start sm:items-center gap-3 p-3.5 rounded-2xl bg-obsidian-950/70 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition">
-              <input
-                id="story-require-approval"
-                type="checkbox"
-                class="mt-0.5 sm:mt-0 w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500 focus:ring-indigo-500/50"
-              />
-              <div>
-                <span class="block text-sm font-medium text-white">Require Approval Before Upload</span>
-                <span class="block text-xs text-zinc-400">Hold generated episodes in Pending Approval when Global Approval Mode is "Only Marked Stories".</span>
-              </div>
-            </label>
           </div>
 
-          <!-- Dynamic Character Section -->
-          <div class="pt-2 border-t border-white/10 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 class="text-sm font-semibold text-white">Characters &amp; Cast</h3>
-                <p class="text-xs text-zinc-400">Photos are resized to max 800px width (JPEG 0.8) in your browser before upload.</p>
+          <!-- Language & Format -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label for="create-language" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Language</label>
+              <select
+                id="create-language"
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              >
+                <option value="English">English</option>
+                <option value="Dhivehi">Dhivehi</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Arabic">Arabic</option>
+                <option value="Spanish">Spanish</option>
+                <option value="French">French</option>
+                <option value="Japanese">Japanese</option>
+              </select>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Video Format</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="create-aspect" value="9:16" checked class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
+                  <div class="min-w-0">
+                    <span class="block text-xs font-semibold text-white">9:16 Vertical</span>
+                    <span class="block text-[10px] text-zinc-400">Shorts / TikTok</span>
+                  </div>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="create-aspect" value="16:9" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
+                  <div class="min-w-0">
+                    <span class="block text-xs font-semibold text-white">16:9 Widescreen</span>
+                    <span class="block text-[10px] text-zinc-400">YouTube Landscape</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Series Mode & Custom Schedule -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-white/10">
+            <div class="space-y-2.5">
+              <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">Series Mode</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="create-series-mode" value="single" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
+                  <div>
+                    <span class="block text-xs font-semibold text-white">Single Video</span>
+                    <span class="block text-[10px] text-zinc-400">1 Part</span>
+                  </div>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="create-series-mode" value="multi" checked class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
+                  <div>
+                    <span class="block text-xs font-semibold text-white">Multi-Part Series</span>
+                    <span class="block text-[10px] text-zinc-400">2 to 7 Parts</span>
+                  </div>
+                </label>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2.5">
-                <select
-                  id="import-cast-select"
-                  class="rounded-xl bg-obsidian-950 border border-white/10 px-3 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition min-w-[200px]"
-                >
+              <div id="create-parts-wrap" class="flex items-center gap-3 pt-1">
+                <label for="create-total-parts" class="text-xs text-zinc-400">Total Episodes:</label>
+                <select id="create-total-parts" class="rounded-xl bg-obsidian-950 border border-white/10 px-3 py-1.5 text-xs font-semibold text-white">
+                  <option value="2">2 Parts</option>
+                  <option value="3">3 Parts</option>
+                  <option value="4">4 Parts</option>
+                  <option value="5">5 Parts</option>
+                  <option value="6">6 Parts</option>
+                  <option value="7" selected>7 Parts</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="create-schedule-mvt" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Scheduled Date &amp; Time (MVT, UTC+5)
+                </label>
+                <input
+                  id="create-schedule-mvt"
+                  type="datetime-local"
+                  required
+                  class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                />
+                <p id="create-schedule-utc-hint" class="text-[11px] text-zinc-500 mt-1"></p>
+              </div>
+
+              <label class="flex items-center gap-3 p-3 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition">
+                <input id="create-require-approval" type="checkbox" class="w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500" />
+                <div>
+                  <span class="block text-xs font-semibold text-white">Require Approval Before Upload</span>
+                  <span class="block text-[11px] text-zinc-400">Hold video in Pending Review before publishing.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Characters Builder -->
+          <div class="pt-4 border-t border-white/10 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Characters Builder</h2>
+                <p class="text-xs text-zinc-400">Uploaded photos are resized to max 800px width (JPEG 0.8) in your browser.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="create-import-cast" class="rounded-xl bg-obsidian-950 border border-white/10 px-3 py-2 text-xs text-zinc-200 min-w-[190px]">
                   <option value="">Import from Cast Library...</option>
                 </select>
-
                 <button
-                  id="add-character-btn"
+                  id="create-add-char-btn"
                   type="button"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition"
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition"
                 >
-                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                  </svg>
-                  <span>+ Add Character</span>
+                  + Add Character
                 </button>
               </div>
             </div>
 
-            <div id="characters-empty-hint" class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/40 p-6 text-center text-xs text-zinc-500">
-              No characters added yet. Click <span class="text-indigo-300 font-medium">+ Add Character</span> or import a saved member from your Cast Library.
+            <div id="create-chars-empty" class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/40 p-5 text-center text-xs text-zinc-500">
+              No characters added yet. Click <span class="text-indigo-300 font-medium">+ Add Character</span> or import from Cast Library.
             </div>
-
-            <div id="characters-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div id="create-chars-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
           </div>
 
-          <!-- Submit Row -->
           <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <p id="story-submit-status" class="text-xs text-zinc-400"></p>
+            <p id="create-submit-status" class="text-xs text-zinc-400"></p>
             <button
-              id="save-story-btn"
+              id="create-save-btn"
               type="submit"
-              class="py-2.5 px-6 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-lg shadow-indigo-600/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition"
+              class="py-2.5 px-6 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-lg shadow-indigo-600/25 disabled:opacity-50 flex items-center justify-center gap-2 transition"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
-              </svg>
-              <span>Save Story &amp; Upload Assets</span>
+              <span>Save Story</span>
             </button>
           </div>
         </form>
       </section>
 
-      <!-- ========================================================= -->
-      <!-- SECTION 4: STORY QUEUE & ACTIVE 7-DAY SERIES MANAGER      -->
-      <!-- ========================================================= -->
-      <section id="queue-series-section" class="scroll-mt-28 space-y-6">
-        <!-- Active 7-Day Series Manager -->
-        <div class="rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl overflow-hidden">
-          <div class="px-5 sm:px-7 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-white">Active 7-Day Series</h2>
-              <p class="text-xs text-zinc-400 mt-0.5">Live episode progress tracked in <code class="text-zinc-300">current_series.json</code>.</p>
+      <!-- ===================================================== -->
+      <!-- VIEW C: DEDICATED "SINGLE STORY ADMIN PAGE"           -->
+      <!-- ===================================================== -->
+      <section id="view-story" class="hidden space-y-6">
+        <!-- Story Header Bar -->
+        <div class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-2 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="story-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+              <span id="story-meta-chips" class="text-xs text-zinc-400"></span>
             </div>
+            <h1 id="story-header-title" dir="auto" class="text-xl sm:text-2xl font-bold text-white break-words"></h1>
+            <p id="story-id-subtitle" class="text-[11px] font-mono text-zinc-500"></p>
+          </div>
 
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
-              id="reset-series-btn"
+              id="story-generate-now-btn"
               type="button"
-              disabled
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 disabled:opacity-40 disabled:cursor-not-allowed transition"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-              </svg>
-              <span>Reset Series</span>
-            </button>
-          </div>
-
-          <div id="active-series-body" class="p-5 sm:p-7"></div>
-        </div>
-
-        <!-- Queued Stories -->
-        <div class="rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl overflow-hidden">
-          <div class="px-5 sm:px-7 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <h2 class="text-base sm:text-lg font-bold text-white">Story Queue</h2>
-              <span id="queue-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-zinc-200">0</span>
-            </div>
-            <p class="text-xs text-zinc-400">Reorder upcoming series or remove entries from <code class="text-zinc-300">stories.json</code>.</p>
-          </div>
-
-          <div id="story-queue-list" class="divide-y divide-white/10"></div>
-        </div>
-      </section>
-
-      <!-- ========================================================= -->
-      <!-- SECTION 5: SCHEDULE & SETTINGS                            -->
-      <!-- ========================================================= -->
-      <section id="settings-section" class="scroll-mt-28 rounded-3xl bg-obsidian-900 border border-white/10 shadow-xl overflow-hidden">
-        <div class="px-5 sm:px-7 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">Schedule &amp; Settings</h2>
-            <p class="text-xs text-zinc-400 mt-0.5">Configure daily upload timing, approval rules, and manual generation runs.</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 text-zinc-300 border border-white/10">
-            config.json &amp; daily_video.yml
-          </span>
-        </div>
-
-        <div class="p-5 sm:p-7 space-y-6">
-          <!-- Upload Time (MVT) -->
-          <div class="space-y-2">
-            <label for="setting-upload-hour" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Daily Upload Time — Maldives Time (MVT, UTC+5)
-            </label>
-            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-              <select
-                id="setting-upload-hour"
-                class="sm:w-72 rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
-              ></select>
-
-              <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-obsidian-950 border border-white/10 text-xs text-zinc-300">
-                <span class="text-zinc-500">GitHub Cron (UTC):</span>
-                <code id="cron-preview-badge" class="font-mono font-semibold text-indigo-300">0 14 * * *</code>
-              </div>
-            </div>
-          </div>
-
-          <!-- Global Approval Mode -->
-          <div class="space-y-2.5">
-            <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">Global Approval Mode</span>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <label class="relative flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
-                <input type="radio" name="approval-mode" value="require_all" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600 focus:ring-indigo-500/50" />
-                <div>
-                  <span class="block text-sm font-semibold text-white">Require Approval for All</span>
-                  <span class="block text-xs text-zinc-400 mt-0.5">Hold every video in Pending Approval before publishing.</span>
-                </div>
-              </label>
-
-              <label class="relative flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
-                <input type="radio" name="approval-mode" value="per_story" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600 focus:ring-indigo-500/50" />
-                <div>
-                  <span class="block text-sm font-semibold text-white">Only Marked Stories</span>
-                  <span class="block text-xs text-zinc-400 mt-0.5">Approve only stories with "Require Approval" checked.</span>
-                </div>
-              </label>
-
-              <label class="relative flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
-                <input type="radio" name="approval-mode" value="auto_all" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600 focus:ring-indigo-500/50" />
-                <div>
-                  <span class="block text-sm font-semibold text-white">Auto-Publish All</span>
-                  <span class="block text-xs text-zinc-400 mt-0.5">Immediately publish generated videos without manual review.</span>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <!-- Actions -->
-          <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <button
-              id="save-settings-btn"
-              type="button"
-              class="py-2.5 px-5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 disabled:opacity-50 flex items-center justify-center gap-2 transition"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-              </svg>
-              <span>Save Settings</span>
-            </button>
-
-            <button
-              id="generate-now-btn"
-              type="button"
-              class="py-2.5 px-5 rounded-xl text-sm font-semibold text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 disabled:opacity-50 flex items-center justify-center gap-2 transition"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 disabled:opacity-50 inline-flex items-center gap-2 transition"
             >
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
               </svg>
               <span>Generate Video Now</span>
             </button>
+
+            <button
+              id="story-delete-btn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 disabled:opacity-50 inline-flex items-center gap-2 transition"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+              </svg>
+              <span>Delete Story</span>
+            </button>
           </div>
+        </div>
+
+        <!-- Pending Video Review Box (Shown when pending_video.json belongs to this story) -->
+        <div id="story-pending-box" class="hidden rounded-3xl bg-gradient-to-br from-amber-500/10 via-obsidian-900 to-indigo-500/10 border border-amber-500/35 shadow-2xl overflow-hidden">
+          <div class="px-5 sm:px-6 py-4 border-b border-amber-500/20 bg-amber-500/5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="relative flex h-2.5 w-2.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
+              </span>
+              <h2 class="text-base font-bold text-white">Pending Video Review</h2>
+            </div>
+            <span id="story-pending-part-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/30"></span>
+          </div>
+
+          <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-5 space-y-2">
+              <div class="rounded-2xl overflow-hidden bg-black border border-white/10 aspect-video flex items-center justify-center relative">
+                <video id="story-pending-video" controls playsinline preload="metadata" class="w-full h-full object-contain"></video>
+                <div id="story-pending-video-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-obsidian-950/90">
+                  <p id="story-pending-fallback-text" class="text-xs text-zinc-400">Preview unavailable.</p>
+                </div>
+              </div>
+              <p id="story-pending-video-src" class="text-[11px] text-zinc-400 truncate"></p>
+            </div>
+
+            <div class="lg:col-span-7 space-y-4">
+              <div>
+                <label for="story-pending-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Video Title</label>
+                <input
+                  id="story-pending-title"
+                  type="text"
+                  dir="auto"
+                  class="w-full rounded-xl bg-obsidian-950/90 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/60"
+                />
+              </div>
+
+              <div>
+                <label for="story-pending-desc" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Description</label>
+                <textarea
+                  id="story-pending-desc"
+                  rows="4"
+                  dir="auto"
+                  class="w-full rounded-xl bg-obsidian-950/90 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/60 resize-y"
+                ></textarea>
+              </div>
+
+              <!-- 3 Separate Review Action Buttons -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <button
+                  id="btn-approve-upload"
+                  type="button"
+                  class="py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/20 disabled:opacity-50 flex items-center justify-center gap-1.5 transition"
+                >
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  <span>Approve &amp; Upload</span>
+                </button>
+
+                <button
+                  id="btn-regenerate"
+                  type="button"
+                  class="py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-amber-100 bg-amber-600 hover:bg-amber-500 shadow-lg shadow-amber-600/20 disabled:opacity-50 flex items-center justify-center gap-1.5 transition"
+                >
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                  </svg>
+                  <span>Regenerate</span>
+                </button>
+
+                <button
+                  id="btn-reject-discard"
+                  type="button"
+                  class="py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 shadow-lg shadow-rose-600/20 disabled:opacity-50 flex items-center justify-center gap-1.5 transition"
+                >
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                  <span>Reject &amp; Discard</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Series Progress Card -->
+        <div class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Episode Progress</h2>
+              <p id="story-progress-summary" class="text-xs text-zinc-400 mt-0.5"></p>
+            </div>
+            <button
+              id="story-reset-plan-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition"
+              title="Clear AI planned_episodes so Gemini re-plans unposted episodes from your latest script"
+            >
+              Reset Episode Plan
+            </button>
+          </div>
+          <div id="story-progress-badges" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+        </div>
+
+        <!-- Editable Story Details Form -->
+        <form id="edit-story-form" class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 space-y-6">
+          <h2 class="text-base font-bold text-white">Story Details &amp; Schedule</h2>
+
+          <div class="grid grid-cols-1 gap-5">
+            <div>
+              <label for="edit-title" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Story Title</label>
+              <input
+                id="edit-title"
+                type="text"
+                dir="auto"
+                required
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              />
+            </div>
+
+            <div>
+              <label for="edit-story" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Story Plot / Script</label>
+              <textarea
+                id="edit-story"
+                rows="7"
+                dir="auto"
+                required
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label for="edit-language" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Language</label>
+              <select id="edit-language" class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white">
+                <option value="English">English</option>
+                <option value="Dhivehi">Dhivehi</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Arabic">Arabic</option>
+                <option value="Spanish">Spanish</option>
+                <option value="French">French</option>
+                <option value="Japanese">Japanese</option>
+              </select>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Video Format</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="edit-aspect" value="9:16" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
+                  <div>
+                    <span class="block text-xs font-semibold text-white">9:16 Vertical</span>
+                    <span class="block text-[10px] text-zinc-400">Shorts / TikTok</span>
+                  </div>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="edit-aspect" value="16:9" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
+                  <div>
+                    <span class="block text-xs font-semibold text-white">16:9 Widescreen</span>
+                    <span class="block text-[10px] text-zinc-400">YouTube Landscape</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-white/10">
+            <div class="space-y-2.5">
+              <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">Series Mode</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="edit-series-mode" value="single" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
+                  <div>
+                    <span class="block text-xs font-semibold text-white">Single Video</span>
+                    <span class="block text-[10px] text-zinc-400">1 Part</span>
+                  </div>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="edit-series-mode" value="multi" class="text-indigo-500 bg-obsidian-900 border-zinc-600" />
+                  <div>
+                    <span class="block text-xs font-semibold text-white">Multi-Part Series</span>
+                    <span class="block text-[10px] text-zinc-400">2 to 7 Parts</span>
+                  </div>
+                </label>
+              </div>
+
+              <div id="edit-parts-wrap" class="flex items-center gap-3 pt-1">
+                <label for="edit-total-parts" class="text-xs text-zinc-400">Total Episodes:</label>
+                <select id="edit-total-parts" class="rounded-xl bg-obsidian-950 border border-white/10 px-3 py-1.5 text-xs font-semibold text-white">
+                  <option value="2">2 Parts</option>
+                  <option value="3">3 Parts</option>
+                  <option value="4">4 Parts</option>
+                  <option value="5">5 Parts</option>
+                  <option value="6">6 Parts</option>
+                  <option value="7">7 Parts</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="edit-schedule-mvt" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Scheduled Date &amp; Time (MVT, UTC+5)
+                </label>
+                <input
+                  id="edit-schedule-mvt"
+                  type="datetime-local"
+                  required
+                  class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                />
+                <p id="edit-schedule-utc-hint" class="text-[11px] text-zinc-500 mt-1"></p>
+              </div>
+
+              <label class="flex items-center gap-3 p-3 rounded-xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 transition">
+                <input id="edit-require-approval" type="checkbox" class="w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500" />
+                <div>
+                  <span class="block text-xs font-semibold text-white">Require Approval Before Upload</span>
+                  <span class="block text-[11px] text-zinc-400">Hold video in Pending Review before publishing.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Edit Characters -->
+          <div class="pt-4 border-t border-white/10 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Characters</h3>
+                <p class="text-xs text-zinc-400">Add, replace photos, or remove characters from this story.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="edit-import-cast" class="rounded-xl bg-obsidian-950 border border-white/10 px-3 py-2 text-xs text-zinc-200 min-w-[190px]">
+                  <option value="">Import from Cast Library...</option>
+                </select>
+                <button
+                  id="edit-add-char-btn"
+                  type="button"
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition"
+                >
+                  + Add Character
+                </button>
+              </div>
+            </div>
+
+            <div id="edit-chars-empty" class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/40 p-5 text-center text-xs text-zinc-500">
+              No characters attached to this story yet.
+            </div>
+            <div id="edit-chars-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <p id="edit-submit-status" class="text-xs text-zinc-400"></p>
+            <button
+              id="edit-save-btn"
+              type="submit"
+              class="py-2.5 px-6 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 disabled:opacity-50 flex items-center justify-center gap-2 transition"
+            >
+              <span>Save Changes</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW D: CAST LIBRARY & SETTINGS                       -->
+      <!-- ===================================================== -->
+      <section id="view-settings" class="hidden space-y-6">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Cast Library &amp; Settings</h1>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Manage reusable cast portraits, global approval mode, and GitHub connection.</p>
+        </div>
+
+        <!-- Global Approval Mode -->
+        <div class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 space-y-5">
+          <div>
+            <h2 class="text-base font-bold text-white">Global Approval Mode</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Controls how generated videos from hourly scheduled runs (`daily_video.yml`) are handled.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label class="flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+              <input type="radio" name="approval-mode" value="require_all" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600" />
+              <div>
+                <span class="block text-sm font-semibold text-white">Require Approval for All</span>
+                <span class="block text-xs text-zinc-400 mt-0.5">Hold every video for review in its Story Admin Page.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+              <input type="radio" name="approval-mode" value="per_story" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600" />
+              <div>
+                <span class="block text-sm font-semibold text-white">Only Marked Stories</span>
+                <span class="block text-xs text-zinc-400 mt-0.5">Hold only stories where "Require Approval" is checked.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-4 rounded-2xl bg-obsidian-950 border border-white/10 cursor-pointer hover:border-indigo-500/40 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+              <input type="radio" name="approval-mode" value="auto_all" class="mt-1 text-indigo-500 bg-obsidian-900 border-zinc-600" />
+              <div>
+                <span class="block text-sm font-semibold text-white">Auto-Publish All</span>
+                <span class="block text-xs text-zinc-400 mt-0.5">Publish straight to YouTube &amp; TikTok immediately.</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-2">
+            <span class="text-xs text-zinc-500">Hourly cron checks each story's MVT schedule automatically.</span>
+            <button
+              id="save-settings-btn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 disabled:opacity-50 transition"
+            >
+              Save Settings
+            </button>
+          </div>
+        </div>
+
+        <!-- Reusable Cast Library -->
+        <div class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-white">Cast Library</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Saved reusable characters from <code class="text-zinc-300">cast_library.json</code>.</p>
+            </div>
+            <span id="cast-lib-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-zinc-200">0</span>
+          </div>
+
+          <div id="cast-library-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <!-- GitHub Connection & Logout -->
+        <div class="rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-white">GitHub Connection</h2>
+            <p id="settings-connection-info" class="text-xs text-zinc-400 mt-1"></p>
+          </div>
+
+          <button
+            id="logout-btn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 inline-flex items-center justify-center gap-2 transition"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+            </svg>
+            <span>Logout</span>
+          </button>
         </div>
       </section>
 
     </main>
-
-    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-xs text-zinc-600">
-      MiniMovie Hub Dashboard &middot; Powered by GitHub REST API
-    </footer>
   </div>
 
   <script>
@@ -598,7 +947,6 @@
         data: {
           stories: [],
           castLibrary: [],
-          currentSeries: {},
           pendingVideo: {},
           config: {
             approval_mode: 'per_story',
@@ -607,7 +955,12 @@
         },
         shas: {},
         imageCache: new Map(),
-        builderCharacters: [],
+        ui: {
+          view: 'overview', // 'overview' | 'create' | 'story' | 'settings'
+          selectedStoryId: null,
+          createChars: [],
+          editChars: [],
+        },
         isMutating: false,
       };
 
@@ -653,67 +1006,70 @@
         );
       }
 
-      function mvtHourToUtcCron(mvtHour) {
-        const hourNum = Number(mvtHour);
-        const normalized = ((Number.isFinite(hourNum) ? hourNum : 19) % 24 + 24) % 24;
-        const utcHour = (normalized - 5 + 24) % 24;
-        return { utcHour, cron: `0 ${utcHour} * * *` };
-      }
-
-      function replaceWorkflowCron(yamlContent, newCron) {
-        const cronRegex = /^([ \t]*-[ \t]*cron:[ \t]*['"]?)([^'"\r\n]+)(['"]?.*)$/m;
-        if (!cronRegex.test(yamlContent)) {
-          return { updated: false, content: yamlContent };
-        }
-        return {
-          updated: true,
-          content: yamlContent.replace(cronRegex, `$1${newCron}$3`),
-        };
-      }
-
-      function formatHour12(hour24) {
-        const h = ((Number(hour24) % 24) + 24) % 24;
-        const suffix = h >= 12 ? 'PM' : 'AM';
-        const h12 = h % 12 === 0 ? 12 : h % 12;
-        return `${h12}:00 ${suffix}`;
-      }
-
-      function getDeletableStoryImagePaths(storyToDelete, remainingStories, castLibrary) {
-        const protectedPaths = new Set();
-        for (const member of castLibrary || []) {
-          if (member && member.image_path) {
-            protectedPaths.add(member.image_path);
-          }
-        }
-        for (const story of remainingStories || []) {
-          for (const char of story?.characters || []) {
-            if (char && char.image_path) {
-              protectedPaths.add(char.image_path);
-            }
-          }
-        }
-        const pathsToDelete = [];
-        const seen = new Set();
-        for (const char of storyToDelete?.characters || []) {
-          const p = char?.image_path;
-          if (p && p.startsWith('assets/characters/') && !protectedPaths.has(p) && !seen.has(p)) {
-            seen.add(p);
-            pathsToDelete.push(p);
-          }
-        }
-        return pathsToDelete;
-      }
-
-      function resolvePendingVideoUrl(pending) {
-        const raw = pending?.video_url || pending?.url || pending?.video_path || '';
-        if (!raw) return '';
-        if (/^https?:\/\//i.test(raw)) return raw;
-        const cleanPath = raw.replace(/^\/+/, '');
-        const { username, repo, defaultBranch } = state.auth;
-        return `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repo)}/${encodeURIComponent(defaultBranch || 'main')}/${cleanPath
+      function encodeRepoPath(path) {
+        return String(path)
+          .replace(/^\/+/, '')
           .split('/')
-          .map(encodeURIComponent)
-          .join('/')}`;
+          .map((seg) => encodeURIComponent(seg))
+          .join('/');
+      }
+
+      function defaultScheduleMvt() {
+        const nowUtc = new Date();
+        const mvtNow = new Date(nowUtc.getTime() + 5 * 3600 * 1000);
+        const target = new Date(mvtNow.getTime());
+        target.setUTCHours(19, 0, 0, 0);
+        if (target <= mvtNow) {
+          target.setUTCDate(target.getUTCDate() + 1);
+        }
+        return target.toISOString().slice(0, 16);
+      }
+
+      function formatMvtToUtcLabel(mvtStr) {
+        if (!mvtStr || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(mvtStr)) {
+          return '';
+        }
+        const [datePart, timePart] = mvtStr.slice(0, 16).split('T');
+        const [y, m, d] = datePart.split('-').map(Number);
+        const [hh, mm] = timePart.split(':').map(Number);
+        const utcMs = Date.UTC(y, m - 1, d, hh, mm) - 5 * 3600 * 1000;
+        const utcDate = new Date(utcMs);
+        return `Runs at ${utcDate.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+      }
+
+      function normalizeStory(raw, idx = 0) {
+        const s = raw && typeof raw === 'object' ? raw : {};
+        const episodes = Array.isArray(s.planned_episodes)
+          ? s.planned_episodes
+          : Array.isArray(s.episodes)
+          ? s.episodes
+          : [];
+        const totalParts = Math.max(1, Math.min(7, Number(s.total_parts) || (episodes.length > 0 ? episodes.length : 1)));
+        const completedParts = Math.max(
+          0,
+          Math.min(
+            totalParts,
+            episodes.length > 0
+              ? episodes.filter((ep) => ep && ep.posted === true).length
+              : Number(s.completed_parts) || 0
+          )
+        );
+        return {
+          id: s.id || `story_${Date.now()}_${idx}`,
+          title: s.title || `Story #${idx + 1}`,
+          story: s.story ?? s.plot ?? '',
+          language: s.language || 'English',
+          aspect_ratio: s.aspect_ratio === '16:9' ? '16:9' : '9:16',
+          total_parts: totalParts,
+          completed_parts: completedParts,
+          scheduled_datetime_mvt: s.scheduled_datetime_mvt || defaultScheduleMvt(),
+          require_approval: Boolean(s.require_approval),
+          status: s.status || (completedParts >= totalParts ? 'completed' : 'scheduled'),
+          characters: Array.isArray(s.characters) ? s.characters : [],
+          character_bible: s.character_bible && typeof s.character_bible === 'object' ? s.character_bible : {},
+          planned_episodes: episodes,
+          created_at: s.created_at || new Date().toISOString(),
+        };
       }
 
       function hasPendingVideo(pending) {
@@ -722,12 +1078,48 @@
         return Boolean(pending.video_url || pending.url || pending.video_path || pending.title);
       }
 
-      function encodeRepoPath(path) {
-        return String(path)
-          .replace(/^\/+/, '')
-          .split('/')
-          .map((seg) => encodeURIComponent(seg))
-          .join('/');
+      function pendingMatchesStory(pending, story) {
+        if (!hasPendingVideo(pending) || !story) return false;
+        if (pending.story_id) return pending.story_id === story.id;
+        return Boolean(pending.series_title && pending.series_title === story.title);
+      }
+
+      function getStoryEffectiveStatus(story) {
+        if (!story) return 'scheduled';
+        if (pendingMatchesStory(state.data.pendingVideo, story)) return 'pending_approval';
+        if (story.completed_parts >= story.total_parts || story.status === 'completed') return 'completed';
+        if (story.status === 'pending_approval') return 'pending_approval';
+        return 'scheduled';
+      }
+
+      function getDeletableStoryImagePaths(pathsCandidate, otherStories, castLibrary) {
+        const protectedPaths = new Set();
+        for (const member of castLibrary || []) {
+          if (member?.image_path) protectedPaths.add(member.image_path);
+        }
+        for (const story of otherStories || []) {
+          for (const char of story?.characters || []) {
+            if (char?.image_path) protectedPaths.add(char.image_path);
+          }
+        }
+        const toDelete = [];
+        const seen = new Set();
+        for (const p of pathsCandidate || []) {
+          if (p && p.startsWith('assets/characters/') && !protectedPaths.has(p) && !seen.has(p)) {
+            seen.add(p);
+            toDelete.push(p);
+          }
+        }
+        return toDelete;
+      }
+
+      function resolvePendingVideoUrl(pending) {
+        const raw = pending?.video_url || pending?.url || pending?.video_path || '';
+        if (!raw) return '';
+        if (/^https?:\/\//i.test(raw)) return raw;
+        const cleanPath = raw.replace(/^\/+/, '');
+        const { username, repo, defaultBranch } = state.auth;
+        return `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repo)}/${encodeURIComponent(defaultBranch || 'main')}/${encodeRepoPath(cleanPath)}`;
       }
 
       // =========================================================
@@ -832,7 +1224,7 @@
           }
           try {
             return JSON.parse(file.content);
-          } catch (err) {
+          } catch {
             showToast(`Warning: ${path} contained invalid JSON. Using fallback.`, 'warning');
             return structuredClone(fallback);
           }
@@ -846,10 +1238,8 @@
               content: base64Content,
               branch: state.auth.defaultBranch,
             };
-            if (shaToUse) {
-              payload.sha = shaToUse;
-            }
-            const res = await fetch(url, {
+            if (shaToUse) payload.sha = shaToUse;
+            return fetch(url, {
               method: 'PUT',
               headers: {
                 ...this.headers(),
@@ -858,7 +1248,6 @@
               body: JSON.stringify(payload),
               cache: 'no-store',
             });
-            return res;
           };
 
           let sha = shaOverride !== undefined ? shaOverride : state.shas[path];
@@ -885,8 +1274,7 @@
 
         async putJsonFile(path, dataObj, message) {
           const text = JSON.stringify(dataObj, null, 2) + '\n';
-          const b64 = utf8ToBase64(text);
-          return this.putRawFile(path, b64, message, undefined, true);
+          return this.putRawFile(path, utf8ToBase64(text), message, undefined, true);
         },
 
         async deleteFile(path, message) {
@@ -920,17 +1308,42 @@
           return { deleted: true };
         },
 
-        async triggerWorkflow(workflowFileName) {
+        async deleteReleaseByTag(tag = 'pending-approval') {
+          const tagRes = await fetch(`${this.baseUrl()}/releases/tags/${encodeURIComponent(tag)}`, {
+            method: 'GET',
+            headers: this.headers(),
+            cache: 'no-store',
+          });
+          if (tagRes.status === 200) {
+            const rel = await tagRes.json();
+            if (rel?.id) {
+              await fetch(`${this.baseUrl()}/releases/${rel.id}`, {
+                method: 'DELETE',
+                headers: this.headers(),
+                cache: 'no-store',
+              });
+            }
+          }
+          await fetch(`${this.baseUrl()}/git/refs/tags/${encodeURIComponent(tag)}`, {
+            method: 'DELETE',
+            headers: this.headers(),
+            cache: 'no-store',
+          }).catch(() => {});
+        },
+
+        async triggerWorkflow(workflowFileName, inputs = null) {
           const url = `${this.baseUrl()}/actions/workflows/${encodeURIComponent(workflowFileName)}/dispatches`;
+          const body = { ref: state.auth.defaultBranch };
+          if (inputs && Object.keys(inputs).length > 0) {
+            body.inputs = inputs;
+          }
           const res = await fetch(url, {
             method: 'POST',
             headers: {
               ...this.headers(),
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-              ref: state.auth.defaultBranch,
-            }),
+            body: JSON.stringify(body),
             cache: 'no-store',
           });
           if (res.status === 204 || res.ok) {
@@ -941,16 +1354,14 @@
             return { ok: false, status: 404, message: `Workflow .github/workflows/${workflowFileName} was not found.` };
           }
           if (res.status === 403) {
-            return { ok: false, status: 403, message: 'Permission denied. Ensure your token includes the "workflow" scope (or Actions write access).' };
+            return { ok: false, status: 403, message: 'Permission denied. Ensure your token includes the "workflow" scope.' };
           }
           return { ok: false, status: res.status, message: errBody.message || `Workflow dispatch failed (${res.status})` };
         },
 
         async fetchImageDataUrl(path) {
           if (!path) return '';
-          if (state.imageCache.has(path)) {
-            return state.imageCache.get(path);
-          }
+          if (state.imageCache.has(path)) return state.imageCache.get(path);
           if (/^(https?:|data:)/i.test(path)) {
             state.imageCache.set(path, path);
             return path;
@@ -970,7 +1381,7 @@
       };
 
       // =========================================================
-      // UI FEEDBACK: TOASTS, CONFIRM MODAL, MUTATION LOCK
+      // UI FEEDBACK: TOASTS, CONFIRM MODAL, SIDEBAR DRAWER
       // =========================================================
       function showToast(message, type = 'info', durationMs = 4500) {
         const container = document.getElementById('toast-container');
@@ -1000,9 +1411,7 @@
         };
         closeBtn.addEventListener('click', removeToast);
         container.appendChild(toast);
-        if (durationMs > 0) {
-          setTimeout(removeToast, durationMs);
-        }
+        if (durationMs > 0) setTimeout(removeToast, durationMs);
       }
 
       function showConfirmModal({ title, message, confirmText = 'Confirm', confirmTone = 'rose' }) {
@@ -1047,6 +1456,18 @@
         });
       }
 
+      function setMobileSidebarOpen(open) {
+        const sidebar = document.getElementById('admin-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (open) {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+      }
+
       async function withMutationLock(statusText, fn) {
         if (state.isMutating) {
           showToast('Another GitHub update is currently in progress. Please wait.', 'warning');
@@ -1067,114 +1488,186 @@
       }
 
       // =========================================================
-      // DATA LOADING & RENDERING
+      // NAVIGATION & VIEW SWITCHING
       // =========================================================
-      async function loadAllDashboardData() {
-        const syncIcon = document.getElementById('sync-icon');
-        const statusEl = document.getElementById('header-sync-status');
-        syncIcon.classList.add('animate-spin');
-        statusEl.textContent = 'Syncing with GitHub...';
-
-        try {
-          const [stories, castLibrary, currentSeries, pendingVideo, config] = await Promise.all([
-            GitHubAPI.getJsonFile('stories.json', []),
-            GitHubAPI.getJsonFile('cast_library.json', []),
-            GitHubAPI.getJsonFile('current_series.json', {}),
-            GitHubAPI.getJsonFile('pending_video.json', {}),
-            GitHubAPI.getJsonFile('config.json', { approval_mode: 'per_story', upload_hour_mvt: 19 }),
-          ]);
-
-          state.data.stories = Array.isArray(stories) ? stories : [];
-          state.data.castLibrary = Array.isArray(castLibrary) ? castLibrary : [];
-          state.data.currentSeries = currentSeries && typeof currentSeries === 'object' ? currentSeries : {};
-          state.data.pendingVideo = pendingVideo && typeof pendingVideo === 'object' ? pendingVideo : {};
-          state.data.config = {
-            approval_mode: config?.approval_mode || 'per_story',
-            upload_hour_mvt: Number.isFinite(Number(config?.upload_hour_mvt)) ? Number(config.upload_hour_mvt) : 19,
-          };
-
-          renderAllSections();
-          statusEl.textContent = `Synced (${state.auth.defaultBranch})`;
-        } finally {
-          syncIcon.classList.remove('animate-spin');
+      function navigateTo(view, storyId = null) {
+        state.ui.view = view;
+        if (view === 'story') {
+          state.ui.selectedStoryId = storyId;
+          loadStoryIntoEditForm(storyId);
+        } else {
+          state.ui.selectedStoryId = null;
         }
+        if (view === 'create') {
+          initCreateFormDefaults();
+        }
+        setMobileSidebarOpen(false);
+        renderApp();
       }
 
-      function renderAllSections() {
-        renderPendingApproval();
-        renderCastLibraryDropdown();
-        renderCharacterBuilderList();
-        renderActiveSeries();
-        renderStoryQueue();
-        renderSettings();
+      function renderApp() {
+        renderSidebar();
+
+        const views = ['overview', 'create', 'story', 'settings'];
+        for (const v of views) {
+          document.getElementById(`view-${v}`).classList.toggle('hidden', state.ui.view !== v);
+        }
+
+        if (state.ui.view === 'overview') renderOverviewPage();
+        else if (state.ui.view === 'create') renderCreatePage();
+        else if (state.ui.view === 'story') renderSingleStoryPage();
+        else if (state.ui.view === 'settings') renderSettingsPage();
       }
 
-      // ---------------------------------------------------------
-      // SECTION 2 RENDER: PENDING APPROVAL CARD
-      // ---------------------------------------------------------
-      function renderPendingApproval() {
-        const section = document.getElementById('pending-section');
-        const navPill = document.getElementById('nav-pill-pending');
-        const pending = state.data.pendingVideo;
+      // =========================================================
+      // SIDEBAR RENDERING
+      // =========================================================
+      function renderSidebar() {
+        const stories = state.data.stories || [];
+        document.getElementById('sidebar-total-count').textContent = String(stories.length);
 
-        if (!hasPendingVideo(pending)) {
-          section.classList.add('hidden');
-          navPill.classList.add('hidden');
-          const player = document.getElementById('pending-video-player');
-          player.removeAttribute('src');
-          player.load();
+        const overviewBtn = document.getElementById('nav-overview-btn');
+        const settingsBtn = document.getElementById('nav-settings-btn');
+        const activeNavCls = 'bg-white/10 text-white border border-white/10';
+        const idleNavCls = 'text-zinc-300 hover:bg-white/5 border border-transparent';
+
+        overviewBtn.className = `w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition ${
+          state.ui.view === 'overview' ? activeNavCls : idleNavCls
+        }`;
+        settingsBtn.className = `w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition ${
+          state.ui.view === 'settings' ? activeNavCls : idleNavCls
+        }`;
+
+        const listEl = document.getElementById('sidebar-stories-list');
+        if (stories.length === 0) {
+          listEl.innerHTML = `<p class="px-3 py-4 text-xs text-zinc-500">No stories yet. Click + New Story to add one.</p>`;
           return;
         }
 
-        section.classList.remove('hidden');
-        navPill.classList.remove('hidden');
+        listEl.innerHTML = stories
+          .map((story) => {
+            const effStatus = getStoryEffectiveStatus(story);
+            const dotCls =
+              effStatus === 'completed'
+                ? 'bg-emerald-400'
+                : effStatus === 'pending_approval'
+                ? 'bg-amber-400'
+                : 'bg-sky-400';
+            const isActive = state.ui.view === 'story' && state.ui.selectedStoryId === story.id;
 
-        const statusPill = document.getElementById('pending-status-pill');
-        if (pending.approved === true) {
-          statusPill.textContent = 'Approved — Publishing';
-          statusPill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-500/30';
-        } else {
-          statusPill.textContent = 'Action Required — Pending Approval';
-          statusPill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/30';
-        }
-
-        document.getElementById('pending-title').value = pending.title || '';
-        document.getElementById('pending-description').value = pending.description || '';
-
-        const player = document.getElementById('pending-video-player');
-        const fallback = document.getElementById('pending-video-fallback');
-        const fallbackText = document.getElementById('pending-video-fallback-text');
-        const metaEl = document.getElementById('pending-video-meta');
-
-        const resolvedUrl = resolvePendingVideoUrl(pending);
-        const rawSource = pending.video_url || pending.url || pending.video_path || '';
-        metaEl.textContent = rawSource ? `Source: ${rawSource}` : 'No video URL specified in pending_video.json';
-
-        if (resolvedUrl) {
-          fallback.classList.add('hidden');
-          if (player.getAttribute('src') !== resolvedUrl) {
-            player.src = resolvedUrl;
-          }
-          player.onerror = () => {
-            fallback.classList.remove('hidden');
-            fallbackText.textContent = 'Unable to stream preview (private repo raw URLs require public access or signed URLs). You can still edit metadata and approve.';
-          };
-        } else {
-          player.removeAttribute('src');
-          fallback.classList.remove('hidden');
-          fallbackText.textContent = 'No video URL found in pending_video.json.';
-        }
+            return `
+              <button
+                type="button"
+                data-story-id="${escapeHtml(story.id)}"
+                class="sidebar-story-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition ${
+                  isActive
+                    ? 'bg-indigo-500/15 text-white border border-indigo-500/35'
+                    : 'text-zinc-300 hover:bg-white/5 border border-transparent'
+                }"
+              >
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-2 h-2 rounded-full shrink-0 ${dotCls}"></span>
+                  <span dir="auto" class="text-xs font-medium truncate">${escapeHtml(story.title)}</span>
+                </span>
+                <span class="shrink-0 text-[10px] font-mono text-zinc-500">${story.completed_parts}/${story.total_parts}</span>
+              </button>
+            `;
+          })
+          .join('');
       }
 
-      // ---------------------------------------------------------
-      // SECTION 3 RENDER: CAST LIBRARY DROPDOWN & CHARACTER CARDS
-      // ---------------------------------------------------------
-      function renderCastLibraryDropdown() {
-        const select = document.getElementById('import-cast-select');
+      // =========================================================
+      // OVERVIEW PAGE
+      // =========================================================
+      function renderOverviewPage() {
+        const stories = state.data.stories || [];
+        let pendingCount = 0;
+        let completedCount = 0;
+        let scheduledCount = 0;
+
+        for (const s of stories) {
+          const st = getStoryEffectiveStatus(s);
+          if (st === 'pending_approval') pendingCount++;
+          else if (st === 'completed') completedCount++;
+          else scheduledCount++;
+        }
+
+        document.getElementById('overview-kpi-grid').innerHTML = `
+          <div class="rounded-2xl bg-obsidian-900 border border-white/10 p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Total Stories</div>
+            <div class="text-2xl font-bold text-white mt-1">${stories.length}</div>
+          </div>
+          <div class="rounded-2xl bg-obsidian-900 border border-amber-500/25 p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Pending Review</div>
+            <div class="text-2xl font-bold text-amber-200 mt-1">${pendingCount}</div>
+          </div>
+          <div class="rounded-2xl bg-obsidian-900 border border-sky-500/25 p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Scheduled</div>
+            <div class="text-2xl font-bold text-sky-200 mt-1">${scheduledCount}</div>
+          </div>
+          <div class="rounded-2xl bg-obsidian-900 border border-emerald-500/25 p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Completed</div>
+            <div class="text-2xl font-bold text-emerald-200 mt-1">${completedCount}</div>
+          </div>
+        `;
+
+        const gridEl = document.getElementById('overview-stories-grid');
+        if (stories.length === 0) {
+          gridEl.innerHTML = `
+            <div class="col-span-full rounded-3xl border border-dashed border-white/10 bg-obsidian-900/50 p-10 text-center space-y-2">
+              <p class="text-sm font-semibold text-zinc-300">No stories in stories.json</p>
+              <p class="text-xs text-zinc-500">Click <span class="text-indigo-300">+ New Story</span> in the sidebar to create your first video or series.</p>
+            </div>
+          `;
+          return;
+        }
+
+        gridEl.innerHTML = stories
+          .map((story) => {
+            const st = getStoryEffectiveStatus(story);
+            const badge =
+              st === 'completed'
+                ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Completed</span>'
+                : st === 'pending_approval'
+                ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Pending Approval</span>'
+                : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Scheduled</span>';
+
+            const pct = Math.round((story.completed_parts / Math.max(1, story.total_parts)) * 100);
+            return `
+              <button
+                type="button"
+                data-story-id="${escapeHtml(story.id)}"
+                class="overview-story-card text-left rounded-3xl bg-obsidian-900 border border-white/10 hover:border-indigo-500/45 p-5 space-y-3.5 transition group"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <h3 dir="auto" class="text-base font-bold text-white group-hover:text-indigo-200 transition line-clamp-1">${escapeHtml(story.title)}</h3>
+                  ${badge}
+                </div>
+                <p dir="auto" class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">${escapeHtml(story.story)}</p>
+                <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                  <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${escapeHtml(story.language)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${escapeHtml(story.aspect_ratio)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${story.completed_parts}/${story.total_parts} Parts</span>
+                  <span class="ml-auto text-zinc-500">${escapeHtml((story.scheduled_datetime_mvt || '').replace('T', ' '))} MVT</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-obsidian-950 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500" style="width: ${pct}%"></div>
+                </div>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      // =========================================================
+      // SHARED CHARACTER BUILDER (USED BY CREATE & EDIT VIEWS)
+      // =========================================================
+      function renderCastDropdownInto(selectId) {
+        const select = document.getElementById(selectId);
         const lib = state.data.castLibrary || [];
         let html = '<option value="">Import from Cast Library...</option>';
         lib.forEach((member, idx) => {
-          const name = escapeHtml(member?.name || `Cast Member #${idx + 1}`);
+          const name = escapeHtml(member?.name || `Cast #${idx + 1}`);
           const voice = escapeHtml(member?.voice_style || 'Narrator');
           html += `<option value="${idx}">${name} (${voice})</option>`;
         });
@@ -1182,17 +1675,17 @@
         select.disabled = lib.length === 0;
       }
 
-      function renderCharacterBuilderList() {
-        const listEl = document.getElementById('characters-list');
-        const emptyHint = document.getElementById('characters-empty-hint');
-        const chars = state.builderCharacters;
+      function renderCharactersInto(mode) {
+        const chars = mode === 'create' ? state.ui.createChars : state.ui.editChars;
+        const listEl = document.getElementById(`${mode}-chars-list`);
+        const emptyEl = document.getElementById(`${mode}-chars-empty`);
 
         if (chars.length === 0) {
           listEl.innerHTML = '';
-          emptyHint.classList.remove('hidden');
+          emptyEl.classList.remove('hidden');
           return;
         }
-        emptyHint.classList.add('hidden');
+        emptyEl.classList.add('hidden');
 
         listEl.innerHTML = chars
           .map((char, idx) => {
@@ -1202,16 +1695,16 @@
             ).join('');
 
             return `
-              <div class="rounded-2xl bg-obsidian-950/90 border border-white/10 p-4 space-y-4" data-char-index="${idx}">
+              <div class="rounded-2xl bg-obsidian-950/90 border border-white/10 p-4 space-y-3.5" data-mode="${mode}" data-char-index="${idx}">
                 <div class="flex items-start justify-between gap-3">
-                  <div class="flex items-center gap-3.5">
+                  <div class="flex items-center gap-3">
                     <label class="relative group cursor-pointer shrink-0" title="Upload character photo">
-                      <input type="file" accept="image/*" class="hidden char-file-input" data-index="${idx}" />
-                      <div class="w-20 h-20 rounded-full overflow-hidden bg-obsidian-800 border-2 border-white/15 group-hover:border-indigo-400 transition flex items-center justify-center relative">
+                      <input type="file" accept="image/*" class="hidden char-file-input" data-mode="${mode}" data-index="${idx}" />
+                      <div class="w-16 h-16 rounded-full overflow-hidden bg-obsidian-800 border-2 border-white/15 group-hover:border-indigo-400 transition flex items-center justify-center relative">
                         ${
                           previewSrc
-                            ? `<img src="${escapeHtml(previewSrc)}" alt="Character preview" class="w-full h-full object-cover" />`
-                            : `<svg class="w-8 h-8 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            ? `<img src="${escapeHtml(previewSrc)}" alt="Character" class="w-full h-full object-cover" />`
+                            : `<svg class="w-7 h-7 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                                </svg>`
                         }
@@ -1220,75 +1713,40 @@
                         </div>
                       </div>
                     </label>
-
-                    <div class="space-y-1">
-                      <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
-                        Character #${idx + 1}
-                        ${
-                          char.importedFromLibrary
-                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Imported from Library</span>'
-                            : ''
-                        }
-                      </span>
-                      <p class="text-[11px] text-zinc-500">Click portrait to upload image</p>
+                    <div class="min-w-0">
+                      <span class="text-xs font-semibold text-zinc-200 block">Character #${idx + 1}</span>
                       ${
                         char.image_path && !char.file
-                          ? `<p class="text-[10px] text-zinc-500 truncate max-w-[180px]" title="${escapeHtml(char.image_path)}">${escapeHtml(char.image_path)}</p>`
-                          : ''
+                          ? `<span class="text-[10px] text-zinc-500 block truncate max-w-[160px]">${escapeHtml(char.image_path)}</span>`
+                          : '<span class="text-[10px] text-zinc-500 block">Click portrait to upload</span>'
                       }
                     </div>
                   </div>
-
-                  <button
-                    type="button"
-                    class="char-remove-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition"
-                    data-index="${idx}"
-                  >
+                  <button type="button" class="char-remove-btn px-2.5 py-1 rounded-lg text-xs font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition" data-mode="${mode}" data-index="${idx}">
                     Remove
                   </button>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Character Name</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Captain Arif"
-                      value="${escapeHtml(char.name)}"
-                      data-index="${idx}"
-                      class="char-name-input w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-                    />
+                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Name</label>
+                    <input type="text" required placeholder="Character name" value="${escapeHtml(char.name)}" data-mode="${mode}" data-index="${idx}" class="char-name-input w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-xs sm:text-sm text-white" />
                   </div>
-
                   <div>
-                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Voice Style</label>
-                    <select
-                      data-index="${idx}"
-                      class="char-voice-select w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-                    >
+                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Voice Style</label>
+                    <select data-mode="${mode}" data-index="${idx}" class="char-voice-select w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-xs sm:text-sm text-white">
                       ${voiceOptions}
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Role &amp; Visual / Personality Info</label>
-                  <textarea
-                    rows="2"
-                    placeholder="Appearance, outfit, age, personality traits, role in story..."
-                    data-index="${idx}"
-                    class="char-info-input w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y"
-                  >${escapeHtml(char.info)}</textarea>
+                  <label class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Role &amp; Visual Notes</label>
+                  <textarea rows="2" placeholder="Outfit, age, personality, role..." data-mode="${mode}" data-index="${idx}" class="char-info-input w-full rounded-xl bg-obsidian-900 border border-white/10 px-3 py-2 text-xs sm:text-sm text-white resize-y">${escapeHtml(char.info)}</textarea>
                 </div>
 
                 <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    data-index="${idx}"
-                    class="char-save-lib-checkbox w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500 focus:ring-indigo-500/50"
-                    ${char.saveToLibrary ? 'checked' : ''}
-                  />
+                  <input type="checkbox" data-mode="${mode}" data-index="${idx}" class="char-save-lib-checkbox w-4 h-4 rounded border-zinc-600 bg-obsidian-900 text-indigo-500" ${char.saveToLibrary ? 'checked' : ''} />
                   <span class="text-xs text-zinc-300">Save to Cast Library</span>
                 </label>
               </div>
@@ -1297,281 +1755,358 @@
           .join('');
       }
 
-      // ---------------------------------------------------------
-      // SECTION 4 RENDER: ACTIVE 7-DAY SERIES & STORY QUEUE
-      // ---------------------------------------------------------
-      function renderActiveSeries() {
-        const container = document.getElementById('active-series-body');
-        const resetBtn = document.getElementById('reset-series-btn');
-        const series = state.data.currentSeries;
+      async function prepareAndUploadCharacters(charList, statusEl) {
+        const baseTimestamp = Date.now();
+        const finalChars = [];
+        const toLibrary = [];
 
-        const isEmpty = !series || typeof series !== 'object' || Object.keys(series).length === 0;
-        resetBtn.disabled = isEmpty;
+        for (let i = 0; i < charList.length; i++) {
+          const char = charList[i];
+          if (!char.name.trim()) {
+            throw new Error(`Please enter a name for Character #${i + 1}.`);
+          }
+          let imagePath = char.image_path || '';
+          if (char.file) {
+            if (statusEl) {
+              statusEl.textContent = `Compressing & uploading photo for ${char.name.trim()} (${i + 1}/${charList.length})...`;
+            }
+            const { base64, dataUrl } = await compressImageToJpeg(char.file, 800, 0.8);
+            const cleanName = sanitizeCharacterName(char.name);
+            imagePath = `assets/characters/${baseTimestamp + i}_${cleanName}.jpg`;
+            await GitHubAPI.putRawFile(imagePath, base64, `Add character portrait ${imagePath}`, null);
+            state.imageCache.set(imagePath, dataUrl);
+          }
 
-        if (isEmpty) {
-          container.innerHTML = `
-            <div class="rounded-2xl border border-dashed border-white/10 bg-obsidian-950/50 p-6 text-center space-y-1.5">
-              <p class="text-sm font-medium text-zinc-300">No Active 7-Day Series</p>
-              <p class="text-xs text-zinc-500">The next story in your queue will become active automatically when the daily video workflow runs.</p>
-            </div>
-          `;
+          const cleanObj = {
+            name: char.name.trim(),
+            info: char.info.trim(),
+            voice_style: char.voice_style || 'Narrator',
+            image_path: imagePath,
+          };
+          finalChars.push(cleanObj);
+          if (char.saveToLibrary) {
+            toLibrary.push(cleanObj);
+          }
+        }
+
+        if (toLibrary.length > 0) {
+          if (statusEl) statusEl.textContent = 'Updating cast_library.json...';
+          const nextLib = [...state.data.castLibrary];
+          for (const member of toLibrary) {
+            const entry = {
+              id: `cast_${Date.now()}_${sanitizeCharacterName(member.name)}`,
+              ...member,
+              updated_at: new Date().toISOString(),
+            };
+            const existingIdx = nextLib.findIndex(
+              (m) => (m.name || '').trim().toLowerCase() === member.name.toLowerCase()
+            );
+            if (existingIdx >= 0) {
+              nextLib[existingIdx] = { ...nextLib[existingIdx], ...entry, id: nextLib[existingIdx].id || entry.id };
+            } else {
+              nextLib.push(entry);
+            }
+          }
+          await GitHubAPI.putJsonFile('cast_library.json', nextLib, `Update cast_library.json (${toLibrary.length} character(s))`);
+          state.data.castLibrary = nextLib;
+        }
+
+        return finalChars;
+      }
+
+      // =========================================================
+      // CREATE PAGE
+      // =========================================================
+      function initCreateFormDefaults() {
+        document.getElementById('create-title').value = '';
+        document.getElementById('create-story').value = '';
+        document.getElementById('create-language').value = 'English';
+        document.querySelector('input[name="create-aspect"][value="9:16"]').checked = true;
+        document.querySelector('input[name="create-series-mode"][value="multi"]').checked = true;
+        document.getElementById('create-total-parts').value = '7';
+        document.getElementById('create-parts-wrap').classList.remove('hidden');
+        const schedInput = document.getElementById('create-schedule-mvt');
+        schedInput.value = defaultScheduleMvt();
+        document.getElementById('create-schedule-utc-hint').textContent = formatMvtToUtcLabel(schedInput.value);
+        document.getElementById('create-require-approval').checked = false;
+        document.getElementById('create-submit-status').textContent = '';
+        state.ui.createChars = [];
+      }
+
+      function renderCreatePage() {
+        renderCastDropdownInto('create-import-cast');
+        renderCharactersInto('create');
+      }
+
+      // =========================================================
+      // SINGLE STORY ADMIN PAGE
+      // =========================================================
+      async function loadStoryIntoEditForm(storyId) {
+        const story = state.data.stories.find((s) => s.id === storyId);
+        if (!story) {
+          state.ui.editChars = [];
           return;
         }
 
-        const title = escapeHtml(series.title || series.series_title || series.name || 'Untitled Active Series');
-        const plot = escapeHtml(series.plot || series.summary || '');
+        document.getElementById('edit-title').value = story.title;
+        document.getElementById('edit-story').value = story.story;
+        const langSelect = document.getElementById('edit-language');
+        if (![...langSelect.options].some((o) => o.value === story.language)) {
+          langSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(story.language)}">${escapeHtml(story.language)}</option>`);
+        }
+        langSelect.value = story.language;
 
-        // Interpret Part 1-7 status from either `parts` array or numeric progress fields
-        const partStates = [];
-        let completedCount = 0;
+        const aspectRadio = document.querySelector(`input[name="edit-aspect"][value="${story.aspect_ratio}"]`);
+        if (aspectRadio) aspectRadio.checked = true;
 
-        for (let i = 1; i <= 7; i++) {
-          let status = 'upcoming';
-          if (Array.isArray(series.parts) && series.parts[i - 1] !== undefined) {
-            const item = series.parts[i - 1];
-            if (typeof item === 'boolean') {
-              status = item ? 'completed' : 'upcoming';
-            } else if (typeof item === 'string') {
-              const s = item.toLowerCase();
-              if (s === 'done' || s === 'completed' || s === 'published') status = 'completed';
-              else if (s === 'in_progress' || s === 'current' || s === 'generating' || s === 'pending') status = 'current';
-            } else if (item && typeof item === 'object') {
-              const s = String(item.status || '').toLowerCase();
-              if (item.completed || item.published || s === 'done' || s === 'completed' || s === 'published') {
-                status = 'completed';
-              } else if (s === 'in_progress' || s === 'current' || s === 'generating' || s === 'pending') {
-                status = 'current';
+        const isSingle = story.total_parts <= 1;
+        document.querySelector(`input[name="edit-series-mode"][value="${isSingle ? 'single' : 'multi'}"]`).checked = true;
+        document.getElementById('edit-parts-wrap').classList.toggle('hidden', isSingle);
+        document.getElementById('edit-total-parts').value = String(isSingle ? 7 : story.total_parts);
+
+        const schedInput = document.getElementById('edit-schedule-mvt');
+        schedInput.value = (story.scheduled_datetime_mvt || defaultScheduleMvt()).slice(0, 16);
+        document.getElementById('edit-schedule-utc-hint').textContent = formatMvtToUtcLabel(schedInput.value);
+        document.getElementById('edit-require-approval').checked = Boolean(story.require_approval);
+        document.getElementById('edit-submit-status').textContent = '';
+
+        state.ui.editChars = (story.characters || []).map((c) => ({
+          name: c.name || '',
+          info: c.info || '',
+          voice_style: VOICE_STYLES.includes(c.voice_style) ? c.voice_style : 'Narrator',
+          image_path: c.image_path || '',
+          file: null,
+          previewDataUrl: '',
+          existingImageDataUrl: c.image_path ? state.imageCache.get(c.image_path) || '' : '',
+          saveToLibrary: false,
+        }));
+
+        renderCharactersInto('edit');
+
+        // Lazy-load any missing character thumbnails for edit form
+        state.ui.editChars.forEach(async (char, idx) => {
+          if (char.image_path && !char.existingImageDataUrl) {
+            const url = await GitHubAPI.fetchImageDataUrl(char.image_path);
+            if (url && state.ui.editChars[idx]) {
+              state.ui.editChars[idx].existingImageDataUrl = url;
+              if (state.ui.view === 'story' && state.ui.selectedStoryId === story.id) {
+                renderCharactersInto('edit');
               }
             }
-          } else {
-            const doneNum = Number(series.completed_parts ?? series.parts_completed ?? 0);
-            const currentNum = Number(series.current_part ?? series.day ?? series.part ?? 0);
-            if (doneNum > 0) {
-              if (i <= doneNum) status = 'completed';
-              else if (i === doneNum + 1 && doneNum < 7) status = 'current';
-            } else if (currentNum > 0) {
-              if (i < currentNum) status = 'completed';
-              else if (i === currentNum) status = 'current';
-            }
           }
-          if (status === 'completed') completedCount++;
-          partStates.push({ part: i, status });
+        });
+      }
+
+      function renderSingleStoryPage() {
+        const story = state.data.stories.find((s) => s.id === state.ui.selectedStoryId);
+        if (!story) {
+          navigateTo('overview');
+          return;
         }
 
-        const pct = Math.round((completedCount / 7) * 100);
+        const effStatus = getStoryEffectiveStatus(story);
+        const badgeEl = document.getElementById('story-status-badge');
+        if (effStatus === 'completed') {
+          badgeEl.textContent = 'Completed';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        } else if (effStatus === 'pending_approval') {
+          badgeEl.textContent = 'Pending Approval';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        } else {
+          badgeEl.textContent = 'Scheduled';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30';
+        }
 
-        const badgesHtml = partStates
-          .map(({ part, status }) => {
-            if (status === 'completed') {
-              return `
-                <div class="rounded-xl px-3 py-2.5 bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-between gap-2">
-                  <span class="text-xs font-semibold text-emerald-200">Part ${part}</span>
-                  <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                  </svg>
-                </div>
-              `;
+        document.getElementById('story-header-title').textContent = story.title;
+        document.getElementById('story-id-subtitle').textContent = `ID: ${story.id}`;
+        document.getElementById('story-meta-chips').textContent = `${story.language} • ${story.aspect_ratio} • ${story.completed_parts}/${story.total_parts} Parts • ${(story.scheduled_datetime_mvt || '').replace('T', ' ')} MVT`;
+
+        // Pending Video Review Box (shown ONLY when pending_video.json matches this story)
+        const pendingBox = document.getElementById('story-pending-box');
+        const pending = state.data.pendingVideo;
+        const player = document.getElementById('story-pending-video');
+
+        if (pendingMatchesStory(pending, story)) {
+          pendingBox.classList.remove('hidden');
+          document.getElementById('story-pending-part-badge').textContent = `Part ${pending.part_number || story.completed_parts + 1} of ${story.total_parts}`;
+          document.getElementById('story-pending-title').value = pending.title || '';
+          document.getElementById('story-pending-desc').value = pending.description || '';
+
+          const resolvedUrl = resolvePendingVideoUrl(pending);
+          const fallback = document.getElementById('story-pending-video-fallback');
+          const fallbackText = document.getElementById('story-pending-fallback-text');
+          document.getElementById('story-pending-video-src').textContent = pending.video_url || pending.url || '';
+
+          if (resolvedUrl) {
+            fallback.classList.add('hidden');
+            if (player.getAttribute('src') !== resolvedUrl) {
+              player.src = resolvedUrl;
             }
-            if (status === 'current') {
-              return `
-                <div class="rounded-xl px-3 py-2.5 bg-indigo-500/20 border border-indigo-400/50 flex items-center justify-between gap-2">
-                  <span class="text-xs font-semibold text-indigo-200">Part ${part}</span>
-                  <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse shrink-0"></span>
-                </div>
-              `;
-            }
-            return `
-              <div class="rounded-xl px-3 py-2.5 bg-obsidian-950 border border-white/10 flex items-center justify-between gap-2">
-                <span class="text-xs font-medium text-zinc-500">Part ${part}</span>
+            player.onerror = () => {
+              fallback.classList.remove('hidden');
+              fallbackText.textContent = 'Unable to stream preview directly (private repo releases require public download access). You can still Approve, Regenerate, or Reject.';
+            };
+          } else {
+            player.removeAttribute('src');
+            fallback.classList.remove('hidden');
+            fallbackText.textContent = 'No video URL found in pending_video.json.';
+          }
+        } else {
+          pendingBox.classList.add('hidden');
+          player.removeAttribute('src');
+          player.load();
+        }
+
+        // Episode Progress Badges
+        const episodes = story.planned_episodes || [];
+        document.getElementById('story-progress-summary').textContent = `${story.completed_parts} of ${story.total_parts} part(s) published${episodes.length ? ' • Gemini plan ready' : ' • Will be planned on first run'}`;
+
+        let badgesHtml = '';
+        for (let p = 1; p <= story.total_parts; p++) {
+          const ep = episodes.find((e) => e && e.part_number === p);
+          const isPosted = ep ? ep.posted === true : p <= story.completed_parts;
+          const isPendingPart = pendingMatchesStory(pending, story) && Number(pending.part_number) === p;
+
+          if (isPosted) {
+            badgesHtml += `
+              <div class="rounded-xl px-3 py-2 bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-emerald-200">Part ${p}</span>
+                <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+            `;
+          } else if (isPendingPart) {
+            badgesHtml += `
+              <div class="rounded-xl px-3 py-2 bg-amber-500/15 border border-amber-500/35 flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-amber-200">Part ${p}</span>
+                <span class="text-[10px] font-semibold text-amber-300">Review</span>
+              </div>
+            `;
+          } else {
+            badgesHtml += `
+              <div class="rounded-xl px-3 py-2 bg-obsidian-950 border border-white/10 flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-zinc-400">Part ${p}</span>
                 <span class="text-[10px] text-zinc-600">Queued</span>
               </div>
             `;
-          })
-          .join('');
+          }
+        }
+        document.getElementById('story-progress-badges').innerHTML = badgesHtml;
 
-        container.innerHTML = `
-          <div class="space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-bold text-white">${title}</h3>
-                ${plot ? `<p class="text-xs text-zinc-400 mt-1 line-clamp-2">${plot}</p>` : ''}
-              </div>
-              <span class="shrink-0 self-start sm:self-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                ${completedCount} / 7 Parts Completed
-              </span>
-            </div>
-
-            <div class="w-full h-2 rounded-full bg-obsidian-950 overflow-hidden border border-white/5">
-              <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: ${pct}%"></div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-              ${badgesHtml}
-            </div>
-          </div>
-        `;
+        renderCastDropdownInto('edit-import-cast');
+        renderCharactersInto('edit');
       }
 
-      function renderStoryQueue() {
-        const listEl = document.getElementById('story-queue-list');
-        const countBadge = document.getElementById('queue-count-badge');
-        const stories = state.data.stories || [];
-        countBadge.textContent = String(stories.length);
+      // =========================================================
+      // CAST LIBRARY & SETTINGS PAGE
+      // =========================================================
+      function renderSettingsPage() {
+        const mode = state.data.config?.approval_mode || 'per_story';
+        document.querySelectorAll('input[name="approval-mode"]').forEach((r) => {
+          r.checked = r.value === mode;
+        });
 
-        if (stories.length === 0) {
-          listEl.innerHTML = `
-            <div class="p-8 text-center space-y-1.5">
-              <p class="text-sm font-medium text-zinc-300">Your story queue is empty</p>
-              <p class="text-xs text-zinc-500">Use the Story &amp; Character Builder above to queue your next 7-day series.</p>
+        document.getElementById('settings-connection-info').textContent =
+          `Connected to ${state.auth.username}/${state.auth.repo} (branch: ${state.auth.defaultBranch}). Token saved in localStorage.`;
+
+        const lib = state.data.castLibrary || [];
+        document.getElementById('cast-lib-count-badge').textContent = String(lib.length);
+        const gridEl = document.getElementById('cast-library-grid');
+
+        if (lib.length === 0) {
+          gridEl.innerHTML = `
+            <div class="col-span-full rounded-2xl border border-dashed border-white/10 bg-obsidian-950/50 p-6 text-center text-xs text-zinc-500">
+              No characters saved in cast_library.json yet. Check "Save to Cast Library" when adding a character to a story.
             </div>
           `;
           return;
         }
 
-        listEl.innerHTML = stories
-          .map((story, idx) => {
-            const title = escapeHtml(story.title || `Story #${idx + 1}`);
-            const plot = escapeHtml(story.plot || '');
-            const chars = Array.isArray(story.characters) ? story.characters : [];
-            const approvalBadge = story.require_approval
-              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">Approval Required</span>'
-              : '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Auto</span>';
-
-            const charsHtml = chars
-              .map((c) => {
-                const cName = escapeHtml(c.name || 'Character');
-                const cVoice = escapeHtml(c.voice_style || 'Narrator');
-                const initials = escapeHtml((c.name || 'C').trim().charAt(0).toUpperCase());
-                const imgPath = c.image_path || '';
-                const cachedUrl = imgPath ? state.imageCache.get(imgPath) : '';
-
-                return `
-                  <div class="inline-flex items-center gap-2 pr-2.5 pl-1 py-1 rounded-full bg-obsidian-950 border border-white/10">
-                    <div class="w-6 h-6 rounded-full overflow-hidden bg-indigo-500/20 text-indigo-200 flex items-center justify-center text-[10px] font-bold shrink-0">
-                      ${
-                        cachedUrl
-                          ? `<img src="${escapeHtml(cachedUrl)}" alt="${cName}" class="w-full h-full object-cover" />`
-                          : `<span data-avatar-path="${escapeHtml(imgPath)}" data-avatar-alt="${cName}">${initials}</span>`
-                      }
-                    </div>
-                    <span class="text-xs font-medium text-zinc-200">${cName}</span>
-                    <span class="text-[10px] text-zinc-500">${cVoice}</span>
-                  </div>
-                `;
-              })
-              .join('');
+        gridEl.innerHTML = lib
+          .map((member, idx) => {
+            const name = escapeHtml(member.name || 'Character');
+            const voice = escapeHtml(member.voice_style || 'Narrator');
+            const info = escapeHtml(member.info || 'No notes');
+            const imgPath = member.image_path || '';
+            const cached = imgPath ? state.imageCache.get(imgPath) : '';
+            const initial = escapeHtml((member.name || 'C').trim().charAt(0).toUpperCase());
 
             return `
-              <div class="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-white/[0.02] transition">
-                <div class="space-y-2.5 min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                      idx === 0
-                        ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/35'
-                        : 'bg-white/5 text-zinc-400 border border-white/10'
-                    }">
-                      ${idx === 0 ? '#1 Next Up' : `#${idx + 1}`}
-                    </span>
-                    <h3 class="text-base font-semibold text-white truncate">${title}</h3>
-                    ${approvalBadge}
+              <div class="rounded-2xl bg-obsidian-950 border border-white/10 p-4 flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="w-12 h-12 rounded-full overflow-hidden bg-indigo-500/20 text-indigo-200 flex items-center justify-center text-sm font-bold shrink-0">
+                    ${
+                      cached
+                        ? `<img src="${escapeHtml(cached)}" alt="${name}" class="w-full h-full object-cover" />`
+                        : `<span data-cast-avatar-path="${escapeHtml(imgPath)}" data-cast-avatar-alt="${name}">${initial}</span>`
+                    }
                   </div>
-
-                  ${plot ? `<p class="text-xs sm:text-sm text-zinc-400 line-clamp-2 leading-relaxed">${plot}</p>` : ''}
-
-                  ${
-                    chars.length > 0
-                      ? `<div class="flex flex-wrap items-center gap-2 pt-0.5">${charsHtml}</div>`
-                      : '<p class="text-xs text-zinc-600">No characters attached</p>'
-                  }
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <h3 class="text-sm font-semibold text-white truncate">${name}</h3>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/5 border border-white/10 text-zinc-400 shrink-0">${voice}</span>
+                    </div>
+                    <p class="text-xs text-zinc-400 mt-1 line-clamp-2">${info}</p>
+                  </div>
                 </div>
-
-                <div class="flex items-center gap-2 shrink-0 self-end lg:self-center">
-                  <button
-                    type="button"
-                    data-action="move-up"
-                    data-index="${idx}"
-                    ${idx === 0 ? 'disabled' : ''}
-                    title="Move Up"
-                    class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 disabled:opacity-35 disabled:cursor-not-allowed transition"
-                  >
-                    &uarr; Up
-                  </button>
-                  <button
-                    type="button"
-                    data-action="move-down"
-                    data-index="${idx}"
-                    ${idx === stories.length - 1 ? 'disabled' : ''}
-                    title="Move Down"
-                    class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 disabled:opacity-35 disabled:cursor-not-allowed transition"
-                  >
-                    &darr; Down
-                  </button>
-                  <button
-                    type="button"
-                    data-action="delete-story"
-                    data-index="${idx}"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition"
-                  >
-                    Delete
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  data-cast-delete-idx="${idx}"
+                  class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition"
+                >
+                  Remove
+                </button>
               </div>
             `;
           })
           .join('');
 
-        // Lazy-load character avatar thumbnails from GitHub Contents API
-        const pendingAvatars = listEl.querySelectorAll('[data-avatar-path]');
-        pendingAvatars.forEach(async (el) => {
-          const path = el.getAttribute('data-avatar-path');
-          if (!path) return;
-          const dataUrl = await GitHubAPI.fetchImageDataUrl(path);
-          if (dataUrl && el.parentElement) {
-            const alt = el.getAttribute('data-avatar-alt') || 'Character';
-            el.parentElement.innerHTML = `<img src="${escapeHtml(dataUrl)}" alt="${escapeHtml(alt)}" class="w-full h-full object-cover" />`;
+        gridEl.querySelectorAll('[data-cast-avatar-path]').forEach(async (el) => {
+          const p = el.getAttribute('data-cast-avatar-path');
+          if (!p) return;
+          const url = await GitHubAPI.fetchImageDataUrl(p);
+          if (url && el.parentElement) {
+            const alt = el.getAttribute('data-cast-avatar-alt') || 'Character';
+            el.parentElement.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" class="w-full h-full object-cover" />`;
           }
         });
       }
 
-      // ---------------------------------------------------------
-      // SECTION 5 RENDER: SCHEDULE & SETTINGS
-      // ---------------------------------------------------------
-      function populateHourDropdown() {
-        const select = document.getElementById('setting-upload-hour');
-        let html = '<optgroup label="Afternoon & Evening (12:00 PM – 11:00 PM MVT)">';
-        for (let h = 12; h <= 23; h++) {
-          html += `<option value="${h}">${formatHour12(h)} MVT (${String(h).padStart(2, '0')}:00)</option>`;
-        }
-        html += '</optgroup><optgroup label="Morning (12:00 AM – 11:00 AM MVT)">';
-        for (let h = 0; h <= 11; h++) {
-          html += `<option value="${h}">${formatHour12(h)} MVT (${String(h).padStart(2, '0')}:00)</option>`;
-        }
-        html += '</optgroup>';
-        select.innerHTML = html;
-      }
-
-      function updateCronBadge() {
-        const hour = Number(document.getElementById('setting-upload-hour').value);
-        const { utcHour, cron } = mvtHourToUtcCron(hour);
-        document.getElementById('cron-preview-badge').textContent = `${cron} (${String(utcHour).padStart(2, '0')}:00 UTC)`;
-      }
-
-      function renderSettings() {
-        const cfg = state.data.config || { approval_mode: 'per_story', upload_hour_mvt: 19 };
-        const hourSelect = document.getElementById('setting-upload-hour');
-        hourSelect.value = String(cfg.upload_hour_mvt ?? 19);
-        updateCronBadge();
-
-        const mode = cfg.approval_mode || 'per_story';
-        const radios = document.querySelectorAll('input[name="approval-mode"]');
-        radios.forEach((r) => {
-          r.checked = r.value === mode;
-        });
-      }
-
       // =========================================================
-      // AUTHENTICATION FLOW
+      // DATA LOADING & AUTHENTICATION
       // =========================================================
+      async function loadAllDashboardData() {
+        const spinners = document.querySelectorAll('.sync-spinner-icon');
+        spinners.forEach((s) => s.classList.add('animate-spin'));
+        document.getElementById('header-sync-status').textContent = 'Syncing with GitHub...';
+
+        try {
+          const [stories, castLibrary, pendingVideo, config] = await Promise.all([
+            GitHubAPI.getJsonFile('stories.json', []),
+            GitHubAPI.getJsonFile('cast_library.json', []),
+            GitHubAPI.getJsonFile('pending_video.json', {}),
+            GitHubAPI.getJsonFile('config.json', { approval_mode: 'per_story', upload_hour_mvt: 19 }),
+          ]);
+
+          state.data.stories = Array.isArray(stories) ? stories.map((s, i) => normalizeStory(s, i)) : [];
+          state.data.castLibrary = Array.isArray(castLibrary) ? castLibrary : [];
+          state.data.pendingVideo = pendingVideo && typeof pendingVideo === 'object' ? pendingVideo : {};
+          state.data.config = {
+            approval_mode: config?.approval_mode || 'per_story',
+            upload_hour_mvt: Number.isFinite(Number(config?.upload_hour_mvt)) ? Number(config.upload_hour_mvt) : 19,
+          };
+
+          if (state.ui.view === 'story' && state.ui.selectedStoryId) {
+            await loadStoryIntoEditForm(state.ui.selectedStoryId);
+          }
+          renderApp();
+          document.getElementById('header-sync-status').textContent = `Synced (${state.auth.defaultBranch})`;
+        } finally {
+          spinners.forEach((s) => s.classList.remove('animate-spin'));
+        }
+      }
+
       async function connectWithCredentials(username, repo, token, isAutoConnect = false) {
         const errorBox = document.getElementById('auth-error-box');
         const connectBtn = document.getElementById('connect-btn');
@@ -1581,10 +2116,12 @@
 
         try {
           const repoInfo = await GitHubAPI.verifyRepo(username, repo, token);
-          state.auth.username = username;
-          state.auth.repo = repo;
-          state.auth.token = token;
-          state.auth.defaultBranch = repoInfo.default_branch || 'main';
+          state.auth = {
+            username,
+            repo,
+            token,
+            defaultBranch: repoInfo.default_branch || 'main',
+          };
 
           localStorage.setItem(
             STORAGE_KEY,
@@ -1595,7 +2132,7 @@
             })
           );
 
-          document.getElementById('header-repo-badge').textContent = `${username}/${repo}`;
+          document.getElementById('sidebar-repo-label').textContent = `${username}/${repo}`;
           document.getElementById('auth-screen').classList.add('hidden');
           document.getElementById('dashboard-screen').classList.remove('hidden');
 
@@ -1619,17 +2156,10 @@
       function logoutDashboard() {
         localStorage.removeItem(STORAGE_KEY);
         state.auth = { username: '', repo: 'minimovie-hub', token: '', defaultBranch: 'main' };
-        state.data = {
-          stories: [],
-          castLibrary: [],
-          currentSeries: {},
-          pendingVideo: {},
-          config: { approval_mode: 'per_story', upload_hour_mvt: 19 },
-        };
+        state.data = { stories: [], castLibrary: [], pendingVideo: {}, config: { approval_mode: 'per_story', upload_hour_mvt: 19 } };
         state.shas = {};
         state.imageCache.clear();
-        state.builderCharacters = [];
-
+        state.ui = { view: 'overview', selectedStoryId: null, createChars: [], editChars: [] };
         document.getElementById('gh-token').value = '';
         document.getElementById('dashboard-screen').classList.add('hidden');
         document.getElementById('auth-screen').classList.remove('hidden');
@@ -1637,211 +2167,56 @@
       }
 
       // =========================================================
-      // ACTION HANDLERS
+      // STORY CRUD & REVIEW ACTION HANDLERS
       // =========================================================
-      async function handleApprovePendingVideo() {
-        const btn = document.getElementById('approve-video-btn');
-        const title = document.getElementById('pending-title').value.trim();
-        const description = document.getElementById('pending-description').value.trim();
-
-        if (!title) {
-          showToast('Please enter a video title before approving.', 'warning');
-          return;
-        }
-
-        await withMutationLock('Approving video...', async () => {
-          btn.disabled = true;
-          try {
-            const updatedPending = {
-              ...state.data.pendingVideo,
-              title,
-              description,
-              approved: true,
-              approved_at: new Date().toISOString(),
-            };
-            await GitHubAPI.putJsonFile(
-              'pending_video.json',
-              updatedPending,
-              `Approve pending video: ${title}`
-            );
-            state.data.pendingVideo = updatedPending;
-            renderPendingApproval();
-
-            const dispatch = await GitHubAPI.triggerWorkflow('publish_approved.yml');
-            if (dispatch.ok) {
-              showToast('Video approved and publish_approved.yml triggered!', 'success');
-            } else if (dispatch.status === 404) {
-              showToast(
-                'pending_video.json saved with approved: true, but .github/workflows/publish_approved.yml was not found yet.',
-                'warning',
-                6500
-              );
-            } else {
-              showToast(`Approved in pending_video.json, but workflow trigger failed: ${dispatch.message}`, 'warning', 6500);
-            }
-          } catch (err) {
-            showToast(`Failed to approve video: ${err.message}`, 'error');
-          } finally {
-            btn.disabled = false;
-          }
-        });
-      }
-
-      async function handleRejectPendingVideo() {
-        const confirmed = await showConfirmModal({
-          title: 'Reject & Regenerate Video?',
-          message: 'This will clear pending_video.json and trigger daily_video.yml to generate a fresh video.',
-          confirmText: 'Reject & Regenerate',
-          confirmTone: 'rose',
-        });
-        if (!confirmed) return;
-
-        const btn = document.getElementById('reject-video-btn');
-        await withMutationLock('Rejecting video...', async () => {
-          btn.disabled = true;
-          try {
-            await GitHubAPI.putJsonFile('pending_video.json', {}, 'Reject pending video and reset queue state');
-            state.data.pendingVideo = {};
-            renderPendingApproval();
-
-            const dispatch = await GitHubAPI.triggerWorkflow('daily_video.yml');
-            if (dispatch.ok) {
-              showToast('Pending video rejected. daily_video.yml triggered to regenerate.', 'success');
-            } else if (dispatch.status === 404) {
-              showToast(
-                'pending_video.json cleared, but .github/workflows/daily_video.yml was not found yet.',
-                'warning',
-                6500
-              );
-            } else {
-              showToast(`pending_video.json cleared, but workflow trigger failed: ${dispatch.message}`, 'warning', 6500);
-            }
-          } catch (err) {
-            showToast(`Failed to reject video: ${err.message}`, 'error');
-          } finally {
-            btn.disabled = false;
-          }
-        });
-      }
-
-      async function handleSaveStory(e) {
+      async function handleCreateStory(e) {
         e.preventDefault();
-        const titleInput = document.getElementById('story-title');
-        const plotInput = document.getElementById('story-plot');
-        const requireApprovalInput = document.getElementById('story-require-approval');
-        const statusEl = document.getElementById('story-submit-status');
-        const saveBtn = document.getElementById('save-story-btn');
+        const title = document.getElementById('create-title').value.trim();
+        const storyText = document.getElementById('create-story').value.trim();
+        const language = document.getElementById('create-language').value;
+        const aspect = document.querySelector('input[name="create-aspect"]:checked')?.value || '9:16';
+        const mode = document.querySelector('input[name="create-series-mode"]:checked')?.value || 'multi';
+        const totalParts = mode === 'single' ? 1 : Number(document.getElementById('create-total-parts').value || 7);
+        const schedMvt = document.getElementById('create-schedule-mvt').value || defaultScheduleMvt();
+        const requireApproval = document.getElementById('create-require-approval').checked;
+        const statusEl = document.getElementById('create-submit-status');
+        const saveBtn = document.getElementById('create-save-btn');
 
-        const title = titleInput.value.trim();
-        const plot = plotInput.value.trim();
-        if (!title || !plot) {
-          showToast('Please fill in both Series Title and Story Plot.', 'warning');
+        if (!title || !storyText) {
+          showToast('Please enter both Story Title and Story Plot / Script.', 'warning');
           return;
         }
 
-        for (let i = 0; i < state.builderCharacters.length; i++) {
-          if (!state.builderCharacters[i].name.trim()) {
-            showToast(`Please enter a name for Character #${i + 1}.`, 'warning');
-            return;
-          }
-        }
-
-        await withMutationLock('Saving story & uploading assets...', async () => {
+        await withMutationLock('Saving new story...', async () => {
           saveBtn.disabled = true;
           try {
-            const baseTimestamp = Date.now();
-            const preparedCharacters = [];
+            const uploadedChars = await prepareAndUploadCharacters(state.ui.createChars, statusEl);
+            statusEl.textContent = 'Saving to stories.json...';
 
-            // 1. Sequentially upload any new character photos to assets/characters/
-            for (let i = 0; i < state.builderCharacters.length; i++) {
-              const char = state.builderCharacters[i];
-              let imagePath = char.image_path || '';
-
-              if (char.file) {
-                statusEl.textContent = `Compressing & uploading image for ${char.name.trim()} (${i + 1}/${state.builderCharacters.length})...`;
-                const { base64, dataUrl } = await compressImageToJpeg(char.file, 800, 0.8);
-                const cleanName = sanitizeCharacterName(char.name);
-                imagePath = `assets/characters/${baseTimestamp + i}_${cleanName}.jpg`;
-
-                await GitHubAPI.putRawFile(
-                  imagePath,
-                  base64,
-                  `Add character portrait ${imagePath}`,
-                  null
-                );
-                state.imageCache.set(imagePath, dataUrl);
-              }
-
-              preparedCharacters.push({
-                name: char.name.trim(),
-                info: char.info.trim(),
-                voice_style: char.voice_style || 'Narrator',
-                image_path: imagePath,
-                saveToLibrary: Boolean(char.saveToLibrary),
-              });
-            }
-
-            // 2. Save any marked characters to cast_library.json
-            const toLibrary = preparedCharacters.filter((c) => c.saveToLibrary);
-            if (toLibrary.length > 0) {
-              statusEl.textContent = 'Updating cast_library.json...';
-              const nextCastLib = [...state.data.castLibrary];
-              for (const char of toLibrary) {
-                const entry = {
-                  id: `cast_${Date.now()}_${sanitizeCharacterName(char.name)}`,
-                  name: char.name,
-                  info: char.info,
-                  voice_style: char.voice_style,
-                  image_path: char.image_path,
-                  updated_at: new Date().toISOString(),
-                };
-                const existingIdx = nextCastLib.findIndex(
-                  (m) => (m.name || '').trim().toLowerCase() === char.name.toLowerCase()
-                );
-                if (existingIdx >= 0) {
-                  nextCastLib[existingIdx] = { ...nextCastLib[existingIdx], ...entry, id: nextCastLib[existingIdx].id || entry.id };
-                } else {
-                  nextCastLib.push(entry);
-                }
-              }
-              await GitHubAPI.putJsonFile(
-                'cast_library.json',
-                nextCastLib,
-                `Update cast_library.json with ${toLibrary.length} character(s)`
-              );
-              state.data.castLibrary = nextCastLib;
-            }
-
-            // 3. Append new story to stories.json
-            statusEl.textContent = 'Saving story to stories.json...';
-            const newStory = {
+            const newStory = normalizeStory({
               id: `story_${Date.now()}`,
               title,
-              plot,
-              require_approval: Boolean(requireApprovalInput.checked),
-              characters: preparedCharacters.map(({ name, info, voice_style, image_path }) => ({
-                name,
-                info,
-                voice_style,
-                image_path,
-              })),
+              story: storyText,
+              language,
+              aspect_ratio: aspect,
+              total_parts: totalParts,
+              completed_parts: 0,
+              scheduled_datetime_mvt: schedMvt,
+              require_approval: requireApproval,
+              status: 'scheduled',
+              characters: uploadedChars,
+              character_bible: {},
+              planned_episodes: [],
               created_at: new Date().toISOString(),
-            };
+            });
+
             const nextStories = [...state.data.stories, newStory];
-            await GitHubAPI.putJsonFile('stories.json', nextStories, `Queue new story: ${title}`);
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Add story: ${title}`);
             state.data.stories = nextStories;
 
-            // 4. Reset builder form & re-render
-            titleInput.value = '';
-            plotInput.value = '';
-            requireApprovalInput.checked = false;
-            state.builderCharacters = [];
             statusEl.textContent = '';
-
-            renderCastLibraryDropdown();
-            renderCharacterBuilderList();
-            renderStoryQueue();
-            showToast(`Story "${title}" added to queue!`, 'success');
+            showToast(`Story "${title}" saved!`, 'success');
+            navigateTo('story', newStory.id);
           } catch (err) {
             statusEl.textContent = '';
             showToast(`Failed to save story: ${err.message}`, 'error');
@@ -1851,154 +2226,304 @@
         });
       }
 
-      async function handleResetSeries() {
-        const confirmed = await showConfirmModal({
-          title: 'Reset Active 7-Day Series?',
-          message: 'This will reset current_series.json to {}. The next story in your queue will start on the next generation run.',
-          confirmText: 'Reset Series',
-          confirmTone: 'rose',
-        });
-        if (!confirmed) return;
+      async function handleSaveStoryChanges(e) {
+        e.preventDefault();
+        const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
+        if (storyIdx < 0) return;
+        const existing = state.data.stories[storyIdx];
 
-        await withMutationLock('Resetting active series...', async () => {
+        const title = document.getElementById('edit-title').value.trim();
+        const storyText = document.getElementById('edit-story').value.trim();
+        const language = document.getElementById('edit-language').value;
+        const aspect = document.querySelector('input[name="edit-aspect"]:checked')?.value || '9:16';
+        const mode = document.querySelector('input[name="edit-series-mode"]:checked')?.value || 'multi';
+        const totalParts = mode === 'single' ? 1 : Number(document.getElementById('edit-total-parts').value || 7);
+        const schedMvt = document.getElementById('edit-schedule-mvt').value || defaultScheduleMvt();
+        const requireApproval = document.getElementById('edit-require-approval').checked;
+        const statusEl = document.getElementById('edit-submit-status');
+        const saveBtn = document.getElementById('edit-save-btn');
+
+        if (!title || !storyText) {
+          showToast('Story Title and Story Plot / Script are required.', 'warning');
+          return;
+        }
+
+        await withMutationLock('Saving story changes...', async () => {
+          saveBtn.disabled = true;
           try {
-            await GitHubAPI.putJsonFile('current_series.json', {}, 'Reset active 7-day series');
-            state.data.currentSeries = {};
-            renderActiveSeries();
-            showToast('Active series reset to empty.', 'success');
-          } catch (err) {
-            showToast(`Failed to reset series: ${err.message}`, 'error');
-          }
-        });
-      }
+            const updatedChars = await prepareAndUploadCharacters(state.ui.editChars, statusEl);
 
-      async function handleMoveStory(index, direction) {
-        const targetIndex = index + direction;
-        const stories = state.data.stories;
-        if (targetIndex < 0 || targetIndex >= stories.length) return;
+            // Delete any removed non-library character photos that belonged to this story
+            const newImageSet = new Set(updatedChars.map((c) => c.image_path).filter(Boolean));
+            const removedPaths = (existing.characters || [])
+              .map((c) => c.image_path)
+              .filter((p) => p && !newImageSet.has(p));
+            const otherStories = state.data.stories.filter((s) => s.id !== existing.id);
+            const deletable = getDeletableStoryImagePaths(removedPaths, otherStories, state.data.castLibrary);
+            for (const p of deletable) {
+              await GitHubAPI.deleteFile(p, `Remove unused character image ${p}`);
+              state.imageCache.delete(p);
+            }
 
-        await withMutationLock('Reordering story queue...', async () => {
-          try {
-            const nextStories = [...stories];
-            const [moved] = nextStories.splice(index, 1);
-            nextStories.splice(targetIndex, 0, moved);
+            const updatedStory = normalizeStory({
+              ...existing,
+              title,
+              story: storyText,
+              language,
+              aspect_ratio: aspect,
+              total_parts: totalParts,
+              scheduled_datetime_mvt: schedMvt,
+              require_approval: requireApproval,
+              characters: updatedChars,
+            });
+            if (updatedStory.completed_parts < updatedStory.total_parts && updatedStory.status === 'completed') {
+              updatedStory.status = 'scheduled';
+            }
 
-            await GitHubAPI.putJsonFile('stories.json', nextStories, `Reorder story queue: ${moved.title}`);
+            const nextStories = [...state.data.stories];
+            nextStories[storyIdx] = updatedStory;
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Update story: ${title}`);
             state.data.stories = nextStories;
-            renderStoryQueue();
-            showToast(`Moved "${moved.title}" ${direction < 0 ? 'up' : 'down'}.`, 'success');
+
+            statusEl.textContent = '';
+            await loadStoryIntoEditForm(updatedStory.id);
+            renderApp();
+            showToast(`Saved changes to "${title}".`, 'success');
           } catch (err) {
-            showToast(`Failed to reorder queue: ${err.message}`, 'error');
+            statusEl.textContent = '';
+            showToast(`Failed to save changes: ${err.message}`, 'error');
+          } finally {
+            saveBtn.disabled = false;
           }
         });
       }
 
-      async function handleDeleteStory(index) {
-        const stories = state.data.stories;
-        const story = stories[index];
+      async function handleGenerateStoryNow() {
+        const story = state.data.stories.find((s) => s.id === state.ui.selectedStoryId);
         if (!story) return;
 
-        const remainingStories = stories.filter((_, i) => i !== index);
-        const imagesToDelete = getDeletableStoryImagePaths(story, remainingStories, state.data.castLibrary);
+        const btn = document.getElementById('story-generate-now-btn');
+        btn.disabled = true;
+        try {
+          const dispatch = await GitHubAPI.triggerWorkflow('daily_video.yml', { story_id: story.id });
+          if (dispatch.ok) {
+            const actionsUrl = `https://github.com/${encodeURIComponent(state.auth.username)}/${encodeURIComponent(state.auth.repo)}/actions`;
+            showToast(
+              `Triggered <strong>daily_video.yml</strong> for "${escapeHtml(story.title)}"! <a href="${actionsUrl}" target="_blank" rel="noopener noreferrer" class="underline text-indigo-300 ml-1">View Actions &rarr;</a>`,
+              'success',
+              7000
+            );
+          } else {
+            showToast(dispatch.message, dispatch.status === 404 ? 'warning' : 'error', 6500);
+          }
+        } catch (err) {
+          showToast(`Failed to trigger generation: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      }
 
-        const imgNote =
-          imagesToDelete.length > 0
-            ? ` ${imagesToDelete.length} non-library character image(s) in assets/characters/ will also be deleted.`
-            : ' Any Cast Library character portraits will be preserved.';
+      async function handleDeleteStory() {
+        const story = state.data.stories.find((s) => s.id === state.ui.selectedStoryId);
+        if (!story) return;
+
+        const otherStories = state.data.stories.filter((s) => s.id !== story.id);
+        const candidatePaths = (story.characters || []).map((c) => c.image_path).filter(Boolean);
+        const imagesToDelete = getDeletableStoryImagePaths(candidatePaths, otherStories, state.data.castLibrary);
 
         const confirmed = await showConfirmModal({
-          title: `Delete "${story.title || 'Story'}"?`,
-          message: `This removes the story from stories.json.${imgNote}`,
+          title: `Delete "${story.title}"?`,
+          message: `This removes the story from stories.json${
+            imagesToDelete.length ? ` and deletes ${imagesToDelete.length} unused character image(s)` : ''
+          }. Cast Library portraits are preserved.`,
           confirmText: 'Delete Story',
           confirmTone: 'rose',
         });
         if (!confirmed) return;
 
-        await withMutationLock('Deleting story & cleaning up images...', async () => {
+        await withMutationLock('Deleting story...', async () => {
           try {
-            let deletedCount = 0;
-            for (const imgPath of imagesToDelete) {
-              const res = await GitHubAPI.deleteFile(imgPath, `Delete unused character image ${imgPath}`);
-              if (res.deleted) deletedCount++;
-              state.imageCache.delete(imgPath);
+            for (const p of imagesToDelete) {
+              await GitHubAPI.deleteFile(p, `Delete unused character image ${p}`);
+              state.imageCache.delete(p);
             }
-
-            await GitHubAPI.putJsonFile('stories.json', remainingStories, `Delete story: ${story.title}`);
-            state.data.stories = remainingStories;
-            renderStoryQueue();
-
-            const summary = deletedCount > 0 ? ` Deleted ${deletedCount} non-library image(s).` : '';
-            showToast(`Removed "${story.title}" from queue.${summary}`, 'success');
+            if (pendingMatchesStory(state.data.pendingVideo, story)) {
+              await GitHubAPI.deleteReleaseByTag(state.data.pendingVideo.release_tag || 'pending-approval');
+              await GitHubAPI.putJsonFile('pending_video.json', {}, `Clear pending_video for deleted story ${story.id}`);
+              state.data.pendingVideo = {};
+            }
+            await GitHubAPI.putJsonFile('stories.json', otherStories, `Delete story: ${story.title}`);
+            state.data.stories = otherStories;
+            showToast(`Deleted "${story.title}".`, 'success');
+            navigateTo('overview');
           } catch (err) {
             showToast(`Failed to delete story: ${err.message}`, 'error');
           }
         });
       }
 
-      async function handleSaveSettings() {
-        const btn = document.getElementById('save-settings-btn');
-        const uploadHourMvt = Number(document.getElementById('setting-upload-hour').value);
-        const selectedRadio = document.querySelector('input[name="approval-mode"]:checked');
-        const approvalMode = selectedRadio ? selectedRadio.value : 'per_story';
-        const { cron } = mvtHourToUtcCron(uploadHourMvt);
+      async function handleResetEpisodePlan() {
+        const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
+        if (storyIdx < 0) return;
+        const story = state.data.stories[storyIdx];
 
-        await withMutationLock('Saving settings...', async () => {
+        const confirmed = await showConfirmModal({
+          title: 'Reset AI Episode Plan?',
+          message: 'This clears planned_episodes and character_bible so Gemini will re-plan episodes from your updated script on the next run.',
+          confirmText: 'Reset Plan',
+          confirmTone: 'amber',
+        });
+        if (!confirmed) return;
+
+        await withMutationLock('Resetting episode plan...', async () => {
+          try {
+            const nextStories = [...state.data.stories];
+            nextStories[storyIdx] = {
+              ...story,
+              planned_episodes: [],
+              character_bible: {},
+              completed_parts: 0,
+              status: 'scheduled',
+            };
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Reset episode plan for ${story.title}`);
+            state.data.stories = nextStories;
+            renderApp();
+            showToast('Episode plan reset. Gemini will re-plan on next generation.', 'success');
+          } catch (err) {
+            showToast(`Failed to reset plan: ${err.message}`, 'error');
+          }
+        });
+      }
+
+      async function handleApproveAndUpload() {
+        const story = state.data.stories.find((s) => s.id === state.ui.selectedStoryId);
+        if (!story || !pendingMatchesStory(state.data.pendingVideo, story)) return;
+
+        const title = document.getElementById('story-pending-title').value.trim();
+        const description = document.getElementById('story-pending-desc').value.trim();
+        if (!title) {
+          showToast('Please enter a video title before approving.', 'warning');
+          return;
+        }
+
+        const btn = document.getElementById('btn-approve-upload');
+        await withMutationLock('Approving & uploading...', async () => {
           btn.disabled = true;
           try {
-            const nextConfig = {
-              ...state.data.config,
-              approval_mode: approvalMode,
-              upload_hour_mvt: uploadHourMvt,
+            const updatedPending = {
+              ...state.data.pendingVideo,
+              story_id: story.id,
+              series_title: story.title,
+              title,
+              description,
+              approved: true,
+              approved_at: new Date().toISOString(),
             };
-            await GitHubAPI.putJsonFile(
-              'config.json',
-              nextConfig,
-              `Update settings (mode=${approvalMode}, hour=${uploadHourMvt} MVT)`
-            );
-            state.data.config = nextConfig;
+            await GitHubAPI.putJsonFile('pending_video.json', updatedPending, `Approve & publish: ${title}`);
+            state.data.pendingVideo = updatedPending;
 
-            // Check & update .github/workflows/daily_video.yml if it exists
-            const wfPath = '.github/workflows/daily_video.yml';
-            const wfFile = await GitHubAPI.getFile(wfPath);
-            if (!wfFile.exists) {
-              showToast(
-                `Settings saved to config.json. ${wfPath} does not exist yet — cron (${cron}) will apply once created.`,
-                'warning',
-                6000
-              );
-              return;
+            const dispatch = await GitHubAPI.triggerWorkflow('publish_approved.yml');
+            if (dispatch.ok) {
+              showToast('Approved! publish_approved.yml triggered to upload to YouTube & TikTok.', 'success');
+            } else {
+              showToast(`Saved approval, but publish_approved.yml failed: ${dispatch.message}`, 'warning', 6500);
             }
+            renderApp();
+          } catch (err) {
+            showToast(`Failed to approve video: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
 
-            const replaced = replaceWorkflowCron(wfFile.content, cron);
-            if (!replaced.updated) {
-              showToast(
-                `config.json saved, but no "cron:" schedule line was found in ${wfPath}.`,
-                'warning',
-                6000
-              );
-              return;
-            }
+      async function handleRegeneratePending() {
+        const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
+        if (storyIdx < 0) return;
+        const story = state.data.stories[storyIdx];
 
-            if (replaced.content === wfFile.content) {
-              showToast(`Settings saved! Workflow cron already set to ${cron}.`, 'success');
-              return;
-            }
+        const confirmed = await showConfirmModal({
+          title: 'Regenerate Video?',
+          message: 'This discards the current preview video, deletes the pending-approval release, and triggers daily_video.yml to generate a fresh render for this story.',
+          confirmText: 'Regenerate',
+          confirmTone: 'amber',
+        });
+        if (!confirmed) return;
 
-            try {
-              await GitHubAPI.putRawFile(
-                wfPath,
-                utf8ToBase64(replaced.content),
-                `Update daily_video.yml cron schedule to ${cron} (${formatHour12(uploadHourMvt)} MVT)`,
-                wfFile.sha
-              );
-              showToast(`Settings saved & daily_video.yml cron updated to ${cron}!`, 'success');
-            } catch (wfErr) {
-              showToast(
-                `config.json saved, but updating ${wfPath} failed (${wfErr.message}). Ensure your token has the "workflow" scope.`,
-                'warning',
-                6500
-              );
+        const btn = document.getElementById('btn-regenerate');
+        await withMutationLock('Discarding preview & regenerating...', async () => {
+          btn.disabled = true;
+          try {
+            await GitHubAPI.deleteReleaseByTag(state.data.pendingVideo?.release_tag || 'pending-approval');
+            await GitHubAPI.putJsonFile('pending_video.json', {}, `Clear pending preview before regenerating ${story.id}`);
+            state.data.pendingVideo = {};
+
+            const nextStories = [...state.data.stories];
+            nextStories[storyIdx] = { ...story, status: 'scheduled' };
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Mark ${story.title} scheduled for regeneration`);
+            state.data.stories = nextStories;
+
+            const dispatch = await GitHubAPI.triggerWorkflow('daily_video.yml', { story_id: story.id });
+            if (dispatch.ok) {
+              showToast(`Preview discarded. Regenerating "${story.title}" now!`, 'success');
+            } else {
+              showToast(`Preview cleared, but daily_video.yml failed: ${dispatch.message}`, 'warning', 6500);
             }
+            renderApp();
+          } catch (err) {
+            showToast(`Failed to regenerate: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
+      async function handleRejectAndDiscard() {
+        const storyIdx = state.data.stories.findIndex((s) => s.id === state.ui.selectedStoryId);
+        if (storyIdx < 0) return;
+        const story = state.data.stories[storyIdx];
+
+        const confirmed = await showConfirmModal({
+          title: 'Reject & Discard Preview?',
+          message: 'This deletes the preview video and clears pending_video.json WITHOUT regenerating, so you can edit the story script or characters first.',
+          confirmText: 'Reject & Discard',
+          confirmTone: 'rose',
+        });
+        if (!confirmed) return;
+
+        const btn = document.getElementById('btn-reject-discard');
+        await withMutationLock('Discarding preview video...', async () => {
+          btn.disabled = true;
+          try {
+            await GitHubAPI.deleteReleaseByTag(state.data.pendingVideo?.release_tag || 'pending-approval');
+            await GitHubAPI.putJsonFile('pending_video.json', {}, `Discard pending preview for ${story.id}`);
+            state.data.pendingVideo = {};
+
+            const nextStories = [...state.data.stories];
+            nextStories[storyIdx] = { ...story, status: 'scheduled' };
+            await GitHubAPI.putJsonFile('stories.json', nextStories, `Return ${story.title} to scheduled after discard`);
+            state.data.stories = nextStories;
+
+            renderApp();
+            showToast('Preview deleted and discarded. Edit your story below and click Generate Video Now when ready.', 'info', 6000);
+          } catch (err) {
+            showToast(`Failed to discard preview: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
+      async function handleSaveGlobalSettings() {
+        const btn = document.getElementById('save-settings-btn');
+        const mode = document.querySelector('input[name="approval-mode"]:checked')?.value || 'per_story';
+        await withMutationLock('Saving config.json...', async () => {
+          btn.disabled = true;
+          try {
+            const nextCfg = { ...state.data.config, approval_mode: mode };
+            await GitHubAPI.putJsonFile('config.json', nextCfg, `Update global approval_mode=${mode}`);
+            state.data.config = nextCfg;
+            showToast('Global settings saved to config.json.', 'success');
           } catch (err) {
             showToast(`Failed to save settings: ${err.message}`, 'error');
           } finally {
@@ -2007,129 +2532,56 @@
         });
       }
 
-      async function handleGenerateVideoNow() {
-        const btn = document.getElementById('generate-now-btn');
-        btn.disabled = true;
-        try {
-          const dispatch = await GitHubAPI.triggerWorkflow('daily_video.yml');
-          if (dispatch.ok) {
-            const actionsUrl = `https://github.com/${encodeURIComponent(state.auth.username)}/${encodeURIComponent(state.auth.repo)}/actions`;
-            showToast(
-              `Triggered <strong>daily_video.yml</strong>! <a href="${actionsUrl}" target="_blank" rel="noopener noreferrer" class="underline text-indigo-300 ml-1">View GitHub Actions &rarr;</a>`,
-              'success',
-              7000
-            );
-          } else {
-            showToast(dispatch.message, dispatch.status === 404 ? 'warning' : 'error', 6500);
+      async function handleDeleteCastMember(idx) {
+        const member = state.data.castLibrary[idx];
+        if (!member) return;
+        const confirmed = await showConfirmModal({
+          title: `Remove "${member.name}" from Cast Library?`,
+          message: 'This removes the character from cast_library.json (existing stories referencing them are not changed).',
+          confirmText: 'Remove',
+          confirmTone: 'rose',
+        });
+        if (!confirmed) return;
+
+        await withMutationLock('Updating cast_library.json...', async () => {
+          try {
+            const nextLib = state.data.castLibrary.filter((_, i) => i !== idx);
+            if (member.image_path) {
+              const deletable = getDeletableStoryImagePaths([member.image_path], state.data.stories, nextLib);
+              for (const p of deletable) {
+                await GitHubAPI.deleteFile(p, `Remove unused cast image ${p}`);
+                state.imageCache.delete(p);
+              }
+            }
+            await GitHubAPI.putJsonFile('cast_library.json', nextLib, `Remove cast member: ${member.name}`);
+            state.data.castLibrary = nextLib;
+            renderApp();
+            showToast(`Removed "${member.name}" from Cast Library.`, 'success');
+          } catch (err) {
+            showToast(`Failed to update Cast Library: ${err.message}`, 'error');
           }
-        } catch (err) {
-          showToast(`Failed to trigger workflow: ${err.message}`, 'error');
-        } finally {
-          btn.disabled = false;
-        }
+        });
       }
 
       // =========================================================
-      // EVENT LISTENERS & INITIALIZATION
+      // EVENT BINDING
       // =========================================================
-      function bindEvents() {
-        // Password visibility toggle
-        document.getElementById('toggle-token-btn').addEventListener('click', () => {
-          const input = document.getElementById('gh-token');
-          const showIcon = document.getElementById('eye-icon-show');
-          const hideIcon = document.getElementById('eye-icon-hide');
-          const isPwd = input.type === 'password';
-          input.type = isPwd ? 'text' : 'password';
-          showIcon.classList.toggle('hidden', isPwd);
-          hideIcon.classList.toggle('hidden', !isPwd);
-        });
+      function bindCharListDelegation(mode) {
+        const listEl = document.getElementById(`${mode}-chars-list`);
+        const getArr = () => (mode === 'create' ? state.ui.createChars : state.ui.editChars);
 
-        // Auth form submit
-        document.getElementById('auth-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const username = document.getElementById('gh-username').value.trim();
-          const repo = document.getElementById('gh-repo').value.trim() || 'minimovie-hub';
-          const token = document.getElementById('gh-token').value.trim();
-          if (!username || !repo || !token) {
-            showToast('Please enter GitHub Username, Repository Name, and Token.', 'warning');
-            return;
-          }
-          await connectWithCredentials(username, repo, token, false);
-        });
-
-        // Header sync & logout
-        document.getElementById('sync-btn').addEventListener('click', async () => {
-          try {
-            await loadAllDashboardData();
-            showToast('Dashboard synced with GitHub.', 'success', 2500);
-          } catch (err) {
-            showToast(`Sync failed: ${err.message}`, 'error');
-          }
-        });
-        document.getElementById('logout-btn').addEventListener('click', logoutDashboard);
-
-        // Pending Approval buttons
-        document.getElementById('approve-video-btn').addEventListener('click', handleApprovePendingVideo);
-        document.getElementById('reject-video-btn').addEventListener('click', handleRejectPendingVideo);
-
-        // Add Character button
-        document.getElementById('add-character-btn').addEventListener('click', () => {
-          state.builderCharacters.push({
-            name: '',
-            info: '',
-            voice_style: 'Narrator',
-            image_path: '',
-            file: null,
-            previewDataUrl: '',
-            existingImageDataUrl: '',
-            saveToLibrary: false,
-            importedFromLibrary: false,
-          });
-          renderCharacterBuilderList();
-        });
-
-        // Import from Cast Library dropdown
-        document.getElementById('import-cast-select').addEventListener('change', async (e) => {
-          const val = e.target.value;
-          if (val === '') return;
-          const member = state.data.castLibrary[Number(val)];
-          e.target.value = '';
-          if (!member) return;
-
-          const newChar = {
-            name: member.name || '',
-            info: member.info || '',
-            voice_style: VOICE_STYLES.includes(member.voice_style) ? member.voice_style : 'Narrator',
-            image_path: member.image_path || '',
-            file: null,
-            previewDataUrl: '',
-            existingImageDataUrl: member.image_path ? await GitHubAPI.fetchImageDataUrl(member.image_path) : '',
-            saveToLibrary: false,
-            importedFromLibrary: true,
-          };
-          state.builderCharacters.push(newChar);
-          renderCharacterBuilderList();
-          showToast(`Imported "${newChar.name}" from Cast Library.`, 'info', 2500);
-        });
-
-        // Delegated events inside Characters List
-        const charsList = document.getElementById('characters-list');
-        charsList.addEventListener('input', (e) => {
+        listEl.addEventListener('input', (e) => {
           const idx = Number(e.target.dataset.index);
-          const char = state.builderCharacters[idx];
+          const char = getArr()[idx];
           if (!char) return;
-          if (e.target.classList.contains('char-name-input')) {
-            char.name = e.target.value;
-          } else if (e.target.classList.contains('char-info-input')) {
-            char.info = e.target.value;
-          }
+          if (e.target.classList.contains('char-name-input')) char.name = e.target.value;
+          else if (e.target.classList.contains('char-info-input')) char.info = e.target.value;
         });
 
-        charsList.addEventListener('change', (e) => {
+        listEl.addEventListener('change', (e) => {
           const idx = Number(e.target.dataset.index);
-          const char = state.builderCharacters[idx];
+          const char = getArr()[idx];
           if (!char) return;
-
           if (e.target.classList.contains('char-voice-select')) {
             char.voice_style = e.target.value;
           } else if (e.target.classList.contains('char-save-lib-checkbox')) {
@@ -2141,47 +2593,148 @@
             const reader = new FileReader();
             reader.onload = () => {
               char.previewDataUrl = reader.result;
-              renderCharacterBuilderList();
+              renderCharactersInto(mode);
             };
             reader.readAsDataURL(file);
           }
         });
 
-        charsList.addEventListener('click', (e) => {
-          const removeBtn = e.target.closest('.char-remove-btn');
-          if (!removeBtn) return;
-          const idx = Number(removeBtn.dataset.index);
-          state.builderCharacters.splice(idx, 1);
-          renderCharacterBuilderList();
-        });
-
-        // Story Form Submit
-        document.getElementById('story-form').addEventListener('submit', handleSaveStory);
-
-        // Active Series Reset
-        document.getElementById('reset-series-btn').addEventListener('click', handleResetSeries);
-
-        // Story Queue Actions
-        document.getElementById('story-queue-list').addEventListener('click', (e) => {
-          const btn = e.target.closest('button[data-action]');
-          if (!btn || btn.disabled) return;
-          const action = btn.dataset.action;
+        listEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('.char-remove-btn');
+          if (!btn) return;
           const idx = Number(btn.dataset.index);
-          if (action === 'move-up') handleMoveStory(idx, -1);
-          else if (action === 'move-down') handleMoveStory(idx, 1);
-          else if (action === 'delete-story') handleDeleteStory(idx);
+          getArr().splice(idx, 1);
+          renderCharactersInto(mode);
         });
 
-        // Settings
-        document.getElementById('setting-upload-hour').addEventListener('change', updateCronBadge);
-        document.getElementById('save-settings-btn').addEventListener('click', handleSaveSettings);
-        document.getElementById('generate-now-btn').addEventListener('click', handleGenerateVideoNow);
+        document.getElementById(`${mode}-add-char-btn`).addEventListener('click', () => {
+          getArr().push({
+            name: '',
+            info: '',
+            voice_style: 'Narrator',
+            image_path: '',
+            file: null,
+            previewDataUrl: '',
+            existingImageDataUrl: '',
+            saveToLibrary: false,
+          });
+          renderCharactersInto(mode);
+        });
+
+        document.getElementById(`${mode}-import-cast`).addEventListener('change', async (e) => {
+          const val = e.target.value;
+          if (val === '') return;
+          const member = state.data.castLibrary[Number(val)];
+          e.target.value = '';
+          if (!member) return;
+
+          getArr().push({
+            name: member.name || '',
+            info: member.info || '',
+            voice_style: VOICE_STYLES.includes(member.voice_style) ? member.voice_style : 'Narrator',
+            image_path: member.image_path || '',
+            file: null,
+            previewDataUrl: '',
+            existingImageDataUrl: member.image_path ? await GitHubAPI.fetchImageDataUrl(member.image_path) : '',
+            saveToLibrary: false,
+          });
+          renderCharactersInto(mode);
+          showToast(`Imported "${member.name}" from Cast Library.`, 'info', 2500);
+        });
+      }
+
+      function bindEvents() {
+        // Token eye toggle
+        document.getElementById('toggle-token-btn').addEventListener('click', () => {
+          const input = document.getElementById('gh-token');
+          const showIcon = document.getElementById('eye-icon-show');
+          const hideIcon = document.getElementById('eye-icon-hide');
+          const isPwd = input.type === 'password';
+          input.type = isPwd ? 'text' : 'password';
+          showIcon.classList.toggle('hidden', isPwd);
+          hideIcon.classList.toggle('hidden', !isPwd);
+        });
+
+        // Auth submit
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const username = document.getElementById('gh-username').value.trim();
+          const repo = document.getElementById('gh-repo').value.trim() || 'minimovie-hub';
+          const token = document.getElementById('gh-token').value.trim();
+          if (!username || !repo || !token) return;
+          await connectWithCredentials(username, repo, token, false);
+        });
+
+        // Mobile drawer
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => setMobileSidebarOpen(true));
+        document.getElementById('mobile-close-sidebar-btn').addEventListener('click', () => setMobileSidebarOpen(false));
+        document.getElementById('sidebar-backdrop').addEventListener('click', () => setMobileSidebarOpen(false));
+
+        // Sync & Logout
+        const triggerSync = async () => {
+          try {
+            await loadAllDashboardData();
+            showToast('Dashboard synced with GitHub.', 'success', 2500);
+          } catch (err) {
+            showToast(`Sync failed: ${err.message}`, 'error');
+          }
+        };
+        document.getElementById('sync-btn').addEventListener('click', triggerSync);
+        document.getElementById('mobile-sync-btn').addEventListener('click', triggerSync);
+        document.getElementById('logout-btn').addEventListener('click', logoutDashboard);
+
+        // Sidebar navigation
+        document.getElementById('sidebar-new-story-btn').addEventListener('click', () => navigateTo('create'));
+        document.getElementById('overview-new-story-btn').addEventListener('click', () => navigateTo('create'));
+        document.getElementById('nav-overview-btn').addEventListener('click', () => navigateTo('overview'));
+        document.getElementById('nav-settings-btn').addEventListener('click', () => navigateTo('settings'));
+
+        document.getElementById('sidebar-stories-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-story-id]');
+          if (!btn) return;
+          navigateTo('story', btn.dataset.storyId);
+        });
+
+        document.getElementById('overview-stories-grid').addEventListener('click', (e) => {
+          const card = e.target.closest('button[data-story-id]');
+          if (!card) return;
+          navigateTo('story', card.dataset.storyId);
+        });
+
+        // Series mode toggles & schedule hints
+        for (const mode of ['create', 'edit']) {
+          document.querySelectorAll(`input[name="${mode}-series-mode"]`).forEach((radio) => {
+            radio.addEventListener('change', (e) => {
+              document.getElementById(`${mode}-parts-wrap`).classList.toggle('hidden', e.target.value === 'single');
+            });
+          });
+          document.getElementById(`${mode}-schedule-mvt`).addEventListener('input', (e) => {
+            document.getElementById(`${mode}-schedule-utc-hint`).textContent = formatMvtToUtcLabel(e.target.value);
+          });
+          bindCharListDelegation(mode);
+        }
+
+        // Forms & Story Admin buttons
+        document.getElementById('create-story-form').addEventListener('submit', handleCreateStory);
+        document.getElementById('edit-story-form').addEventListener('submit', handleSaveStoryChanges);
+        document.getElementById('story-generate-now-btn').addEventListener('click', handleGenerateStoryNow);
+        document.getElementById('story-delete-btn').addEventListener('click', handleDeleteStory);
+        document.getElementById('story-reset-plan-btn').addEventListener('click', handleResetEpisodePlan);
+        document.getElementById('btn-approve-upload').addEventListener('click', handleApproveAndUpload);
+        document.getElementById('btn-regenerate').addEventListener('click', handleRegeneratePending);
+        document.getElementById('btn-reject-discard').addEventListener('click', handleRejectAndDiscard);
+
+        // Settings & Cast Library
+        document.getElementById('save-settings-btn').addEventListener('click', handleSaveGlobalSettings);
+        document.getElementById('cast-library-grid').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-cast-delete-idx]');
+          if (!btn) return;
+          handleDeleteCastMember(Number(btn.dataset.castDeleteIdx));
+        });
       }
 
       async function init() {
-        populateHourDropdown();
         bindEvents();
-
         const savedRaw = localStorage.getItem(STORAGE_KEY);
         if (savedRaw) {
           try {
@@ -2191,7 +2744,6 @@
               document.getElementById('gh-repo').value = saved.repo;
               document.getElementById('gh-token').value = saved.token;
               await connectWithCredentials(saved.username, saved.repo, saved.token, true);
-              return;
             }
           } catch {
             localStorage.removeItem(STORAGE_KEY);
