@@ -400,8 +400,8 @@
             </div>
           </div>
 
-          <!-- Language & Format -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Language, Format & Target Video Length -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div>
               <label for="create-language" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Language</label>
               <select
@@ -415,6 +415,18 @@
                 <option value="Spanish">Spanish</option>
                 <option value="French">French</option>
                 <option value="Japanese">Japanese</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="create-duration-minutes" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Target Video Length</label>
+              <select
+                id="create-duration-minutes"
+                class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              >
+                <option value="1">1 min (~75s Short)</option>
+                <option value="5">5 min (~25 scenes)</option>
+                <option value="10" selected>10 min (~50 scenes)</option>
               </select>
             </div>
 
@@ -708,7 +720,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div>
               <label for="edit-language" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Language</label>
               <select id="edit-language" class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white">
@@ -719,6 +731,15 @@
                 <option value="Spanish">Spanish</option>
                 <option value="French">French</option>
                 <option value="Japanese">Japanese</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="edit-duration-minutes" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Target Video Length</label>
+              <select id="edit-duration-minutes" class="w-full rounded-xl bg-obsidian-950 border border-white/10 px-3.5 py-2.5 text-sm text-white">
+                <option value="1">1 min (~75s Short)</option>
+                <option value="5">5 min (~25 scenes)</option>
+                <option value="10">10 min (~50 scenes)</option>
               </select>
             </div>
 
@@ -1060,6 +1081,7 @@
           story: s.story ?? s.plot ?? '',
           language: s.language || 'English',
           aspect_ratio: s.aspect_ratio === '16:9' ? '16:9' : '9:16',
+          duration_minutes: Number(s.duration_minutes) > 0 ? Number(s.duration_minutes) : 10,
           total_parts: totalParts,
           completed_parts: completedParts,
           scheduled_datetime_mvt: s.scheduled_datetime_mvt || defaultScheduleMvt(),
@@ -1647,6 +1669,7 @@
                 <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
                   <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${escapeHtml(story.language)}</span>
                   <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${escapeHtml(story.aspect_ratio)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${story.duration_minutes} min</span>
                   <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${story.completed_parts}/${story.total_parts} Parts</span>
                   <span class="ml-auto text-zinc-500">${escapeHtml((story.scheduled_datetime_mvt || '').replace('T', ' '))} MVT</span>
                 </div>
@@ -1821,6 +1844,7 @@
         document.getElementById('create-title').value = '';
         document.getElementById('create-story').value = '';
         document.getElementById('create-language').value = 'English';
+        document.getElementById('create-duration-minutes').value = '10';
         document.querySelector('input[name="create-aspect"][value="9:16"]').checked = true;
         document.querySelector('input[name="create-series-mode"][value="multi"]').checked = true;
         document.getElementById('create-total-parts').value = '7';
@@ -1855,6 +1879,13 @@
           langSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(story.language)}">${escapeHtml(story.language)}</option>`);
         }
         langSelect.value = story.language;
+
+        const durSelect = document.getElementById('edit-duration-minutes');
+        const durVal = String(story.duration_minutes || 10);
+        if (![...durSelect.options].some((o) => o.value === durVal)) {
+          durSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(durVal)}">${escapeHtml(durVal)} min</option>`);
+        }
+        durSelect.value = durVal;
 
         const aspectRadio = document.querySelector(`input[name="edit-aspect"][value="${story.aspect_ratio}"]`);
         if (aspectRadio) aspectRadio.checked = true;
@@ -1919,7 +1950,7 @@
 
         document.getElementById('story-header-title').textContent = story.title;
         document.getElementById('story-id-subtitle').textContent = `ID: ${story.id}`;
-        document.getElementById('story-meta-chips').textContent = `${story.language} • ${story.aspect_ratio} • ${story.completed_parts}/${story.total_parts} Parts • ${(story.scheduled_datetime_mvt || '').replace('T', ' ')} MVT`;
+        document.getElementById('story-meta-chips').textContent = `${story.language} • ${story.aspect_ratio} • ${story.duration_minutes} min • ${story.completed_parts}/${story.total_parts} Parts • ${(story.scheduled_datetime_mvt || '').replace('T', ' ')} MVT`;
 
         // Pending Video Review Box (shown ONLY when pending_video.json matches this story)
         const pendingBox = document.getElementById('story-pending-box');
@@ -2174,6 +2205,7 @@
         const title = document.getElementById('create-title').value.trim();
         const storyText = document.getElementById('create-story').value.trim();
         const language = document.getElementById('create-language').value;
+        const durationMinutes = Number(document.getElementById('create-duration-minutes').value || 10);
         const aspect = document.querySelector('input[name="create-aspect"]:checked')?.value || '9:16';
         const mode = document.querySelector('input[name="create-series-mode"]:checked')?.value || 'multi';
         const totalParts = mode === 'single' ? 1 : Number(document.getElementById('create-total-parts').value || 7);
@@ -2199,6 +2231,7 @@
               story: storyText,
               language,
               aspect_ratio: aspect,
+              duration_minutes: durationMinutes,
               total_parts: totalParts,
               completed_parts: 0,
               scheduled_datetime_mvt: schedMvt,
@@ -2235,6 +2268,7 @@
         const title = document.getElementById('edit-title').value.trim();
         const storyText = document.getElementById('edit-story').value.trim();
         const language = document.getElementById('edit-language').value;
+        const durationMinutes = Number(document.getElementById('edit-duration-minutes').value || 10);
         const aspect = document.querySelector('input[name="edit-aspect"]:checked')?.value || '9:16';
         const mode = document.querySelector('input[name="edit-series-mode"]:checked')?.value || 'multi';
         const totalParts = mode === 'single' ? 1 : Number(document.getElementById('edit-total-parts').value || 7);
@@ -2271,6 +2305,7 @@
               story: storyText,
               language,
               aspect_ratio: aspect,
+              duration_minutes: durationMinutes,
               total_parts: totalParts,
               scheduled_datetime_mvt: schedMvt,
               require_approval: requireApproval,
