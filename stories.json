@@ -9,10 +9,268 @@
     "completed_parts": 0,
     "scheduled_datetime_mvt": "2026-12-13T19:00",
     "require_approval": true,
-    "status": "scheduled",
+    "status": "pending_approval",
     "characters": [],
-    "character_bible": {},
-    "planned_episodes": [],
+    "character_bible": {
+      "Mother Duck": "A caring adult female duck with clean white feathers, an orange beak, and orange feet. Medium-sized body, gentle facial expression, wearing realistic soft 3D textured feathers under warm golden morning light.",
+      "Ugly Duckling (Baby)": "A small fluffy grey duckling with an orange beak, large expressive dark eyes, slightly bigger and fluffier than his siblings. Innocent, emotional, detailed soft grey 3D feathers.",
+      "Ugly Duckling (Adult Swan)": "An elegant adult white swan with pure white feathers, a long curved graceful neck, large majestic white wings, and a proud, calm demeanor.",
+      "Six Yellow Ducklings": "A group of six small, round, fluffy yellow ducklings with bright orange beaks and feet, playful and energetic expressions.",
+      "Two Geese": "Large bodies with mixed white and grey feathers, long necks, orange beaks, and unwelcoming facial expressions.",
+      "Other Swans": "Calm and majestic adult white swans with long curved necks, large white wings, and welcoming, serene personalities."
+    },
+    "planned_episodes": [
+      {
+        "part_number": 1,
+        "episode_title": "ހުތުރު ފިޔަކެއް",
+        "description": "ތަފާތުވުމަކީ ގޯސްކަމެއް ނޫންކަން އަންގައިދޭ، ހިތްގައިމު 3ޑީ އެނިމޭޓެޑް ކުރު ފިލްމެއް 'ހުތުރު ފިޔަކެއް'. ކުޑަކުދިންނާއި އާއިލާތަކަށް ކަމުދާނެ ފަދަ ރީތި ވާހަކައެއް!\n\n#MiniMovie #TheUglyDuckling #DhivehiCartoon #FamilyMovie",
+        "tags": [
+          "MiniMovie",
+          "StoryTime",
+          "AnimatedFilm",
+          "DhivehiCartoon",
+          "TheUglyDuckling"
+        ],
+        "posted": false,
+        "scenes": [
+          {
+            "narration": "އެއީ ހިތްގައިމު ހެނދުނެކެވެ. ރީތި ފާމެއްގެ ތެރޭގައި، މައި ދެކެ ވަރަށް ލޯތްބާއެކު އޭނާގެ ބިސްތައް ފޮރުވައިގެން ގަސްތަކުގެ ހިޔަލުގައި އިނެވެ. އޭނާގެ ހިތުގައި ވަނީ ދަރިންނަށްޓަކައި އުފާވެރި އުއްމީދުތަކެކެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, Mother Duck with clean white feathers, an orange beak, and orange feet, medium-sized body, gentle facial expression, sitting on a nest in a lush green farm, warm golden morning light, soft 3D textured feathers, 8k photorealistic."
+          },
+          {
+            "narration": "ކުއްލިއަކަށް ބިސްތަކުގެ ތެރެއިން ހަރަކާތްތަކެއް ފެނުނެވެ. އެންމެ ފުރަތަމަ ފެޅުނީ ޅަފަތުގެ ހަ ރަންބުރާ ފިޔަކޮޅުތަކެވެ. އެންމެން އެއްކޮށް، ވަރަށް އުފަލުން އެތަން ފުރާލިއެވެ. މައި ދެކެގެ މޫނުމަތިން ފެނުނީ ހިތްހަމަޖެހުމެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, Mother Duck with clean white feathers, an orange beak, and orange feet, surrounding six small round fluffy yellow ducklings with bright orange beaks and feet, playful and energetic, lush farm background, warm sunlight, 8k photorealistic."
+          },
+          {
+            "narration": "އެކަމަކު އަދިވެސް އެންމެ ބޮޑު ބިސް ނުފެޅި އޮތެވެ. މައި ދެކެ އެ ބިހަށް ބަލައި ހައިރާންވިއެވެ. އޭނާ ހިތާހިތުން ކިޔާލިއެވެ، 'މިއީ ކީއްވެބާ؟ އަހަންނަށް ބިސް ގުނަން ގޯސްވީތަ؟ މިއީ ހާދަ ބޮޑު ބިހެކޭ!'",
+            "voice_style": "Female Warm",
+            "image_prompt": "16:9 widescreen cinematic shot, Mother Duck with clean white feathers, an orange beak, and orange feet, looking curiously at a large, unhatched egg sitting in a nest, blurred six yellow ducklings in the background, soft morning light, 8k photorealistic."
+          },
+          {
+            "narration": "އިރުކޮޅަކުން ބިހުގެ ތެރެއިން 'ޓޮކް، ޓޮކް' ކިޔާ އަޑު އިވެން ފެށިއެވެ. ބިހުގެ ތޮށިގަނޑު ފަޅާލާފައި ބޭރަށް ނުކުތީ ތަފާތު ގޮތަކަށް ހުރި ޅަ ދޫންޏެކެވެ. އެންމެންގެ ލޯތައް އެ ދޫނިކޮޅަށް ހުއްޓުނެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, emerging from a cracked large egg, Mother Duck watching with a mix of surprise and concern, 8k photorealistic."
+          },
+          {
+            "narration": "އެއީ ހަމަ އެހެން ކުދިންނާ ވަރަށް ތަފާތު ފިޔަކޮޅެކެވެ. މިއީ މާ ބޮޑު އަދި އަޅި ކުލައިގެ ފިޔަކޮޅެކެވެ. މައި ދެކެ ކުޑަކޮށް ހައިރާންވި ނަމަވެސް، މައިވަންތަކަމުގެ ލޯތްބާއެކު އޭނާ އެ ދޫނިކޮޅަށް ބަލައިލިއެވެ.",
+            "voice_style": "Female Warm",
+            "image_prompt": "16:9 widescreen cinematic shot, Ugly Duckling (Baby) as a small fluffy grey duckling with an orange beak and large expressive dark eyes, standing next to Mother Duck, six yellow ducklings looking on with confusion, cinematic lighting, 8k photorealistic."
+          },
+          {
+            "narration": "މައި ދެކެ ހިތަށް އެރިއެވެ، 'މިއީވެސް އަހަރެންގެ ދަރިއެކެވެ.' އޭނާ އެ ކުޑަ ދޫނިކޮޅު ގާތްކޮށްލިއެވެ. އެކަމަކު ފާމުގެ އެހެން ދޫނިތަކަށް މި ތަފާތުކަން ފާހަގަވިއެވެ. އެމީހުންގެ މޫނުމަތިން ފެނުނީ ފޫހިކަމެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, Mother Duck gently nuzzling the small fluffy grey duckling, six yellow ducklings in the background, farm setting with soft grass and flowers, warm atmosphere, 8k photorealistic."
+          },
+          {
+            "narration": "ދުވަސްތައް ފާއިތުވަމުން ދިޔައެވެ. ރަންބުރާ ފިޔަކޮޅުތައް އެކުވެރިކަމާއެކު ކުޅެމުން ދިޔައިރު، އަޅި ކުލައިގެ ދޫނިކޮޅު އެކަނި މާއެކަނި ދުރުގައި ހުއްޓެވެ. އޭނާގެ ހިތުގައި އުފެދުނީ ބުނެދޭން ނޭނގޭ ފަދަ ހިތްދަތިކަމެކެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, Ugly Duckling (Baby) sitting lonely near a pond, six yellow ducklings playing together in the distance, soft sunset lighting reflecting on the water, detailed feathers, 8k photorealistic."
+          },
+          {
+            "narration": "އެހެން ކުދިން އޭނާއަށް މަލާމާތް ކުރަން ފެށިއެވެ. 'ކިހާ ހުތުރު ފިޔަކެއް!' އެމީހުން ގޮވިއެވެ. މި ދޫނިކޮޅަށް އެކަންކަން ވާނުވާ އޮޅުންފިލައި، އޭނާގެ ލޮލުން ކަރުނަ ފޭބިއެވެ. އޭނާއަށް އެއްވެސް މީހެއްގެ ލޯތްބެއް ނުލިބުނެވެ.",
+            "voice_style": "Female Dramatic",
+            "image_prompt": "16:9 widescreen cinematic shot, Ugly Duckling (Baby) with sad large expressive dark eyes looking down, six yellow ducklings laughing in the background, farm scenery, emotional atmosphere, 8k photorealistic."
+          },
+          {
+            "narration": "ރޭގަނޑު އެންމެން ނިދާފައި ތިއްބާ، އެ ކުޑަ ދޫނިކޮޅު ރޮމުން ވިސްނިއެވެ. 'އަހަރެން ކީއްވެ މިހާ ތަފާތު؟ އެންމެންވެސް އަހަންނަށް މިހާ ދެރަކޮށް މި ހަދަނީ ކީއްވެބާ؟' އޭނާގެ ހިތުގައި އުފެދުނީ ފާމުން ދިއުމުގެ ހިޔާލެވެ.",
+            "voice_style": "Male Young",
+            "image_prompt": "16:9 widescreen cinematic shot, Ugly Duckling (Baby) alone under the moonlight by a wooden fence, sad expression, soft blue moonlight casting shadows, detailed feathers, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާގެ ހިތްވަރު އެއްކޮށް، ފާމުގެ ބޭރަށް ދާން ނިންމިއެވެ. އޭނާގެ ދިރިއުޅުމުގެ އާ ދަތުރެއް ފެށުނީއެވެ. މިއީ އޭނާގެ ރީތިކަމާއި ހަގީގަތް ހޯދުމަށް ކުރާ ދިގު ދަތުރުގެ ފެށުމެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, Ugly Duckling (Baby) walking away from the farm gate into the misty fields, silhouette against the rising sun, hopeful yet uncertain mood, 8k photorealistic."
+          },
+          {
+            "narration": "ދުވަސްތައް ފާއިތުވަމުން ދިޔައެވެ. ހަ ރަންބުރާ ފިޔަކޮޅުތައް އުފަލުން ފެންކޮޅު ކައިރީގައި ކުޅެ ހަދައެވެ. ނަމަވެސް، އެކަނިވެރި ރީނދޫ ފިޔަކޮޅު ދުރުގައި ހުރެ އެ މަންޒަރު ބަލަން ހުންނަނީ ވަރަށް ދެރަވެފައި، ހިތާމައިގެ ތެރޭގައެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, six yellow ducklings playing happily near a pond, a small fluffy grey duckling with an orange beak, large expressive dark eyes, standing alone in the shadows of tall grass watching them, soft golden morning light, 8k photorealistic."
+          },
+          {
+            "narration": "ރީނދޫ ފިޔަކޮޅު މަޑުމަޑުން އެމީހުންގެ ކައިރިއަށް ދިޔައެވެ. 'އަހަންނަށްވެސް ތިޔަ ކުޅޭ ކުޅިވަރުގައި ބައިވެރިވެވޭނެތަ؟' އޭނާ މަޑުމައިތިރިކަމާއެކު އަހާލިއެވެ. ނަމަވެސް އެންމެން އޭނާއަށް ބަލާފައި ހީކުރީ އޭނާއަކީ ބީރައްޓެއްސެއް ކަމަށެވެ.",
+            "voice_style": "Male Young",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak, large expressive dark eyes, approaching six yellow ducklings with bright orange beaks and feet, the six yellow ducklings look confused and unwelcoming, soft focus background, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާގެ ބޭބެމެން އޭނާ ދެކި ހޭން ފެށިއެވެ. 'ތީ ކިހާ ހުތުރު ދޫންޏެއް! އަހަރެމެންނާއެކު ކުޅޭކަށް ނުވާނެ،' އެއީ އެމީހުންގެ ޖަވާބެވެ. އެ ބަސްތަކުން އެ ކުޑަ ދޫނީގެ ހިތް ފަޅައިގެން ދިޔައެވެ.",
+            "voice_style": "Female Dramatic",
+            "image_prompt": "16:9 widescreen cinematic shot, close up on a small fluffy grey duckling with an orange beak, large expressive dark eyes, looking sad and hurt, six yellow ducklings in the background mocking him, high detail feathers, cinematic lighting, 8k photorealistic."
+          },
+          {
+            "narration": "އެންމެން ދުރަށް ދިޔުމުން، އޭނާ އެކަނިމާއެކަނި ފެންކޮޅު ކައިރީގައި އިނެވެ. 'އަހަރެން ކީއްވެ މިހާ ތަފާތުވީ؟ އެންމެން އަހަންނާ ދުރުހެލިވަނީ ކީއްވެބާ؟' އޭނާ އަމިއްލަ ނަފްސާ ސުވާލުކުރަމުން ދިޔައެވެ.",
+            "voice_style": "Male Young",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak, large expressive dark eyes, sitting alone on a muddy bank by a pond, reflecting in the water, sunset lighting, lonely atmosphere, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާގެ މަންމަ، 'މަދަރ ޑަކް'، ދުރުން މި މަންޒަރު ބަލަން ހުއްޓެވެ. އޭނާގެ ހިތްވެސް ރޮމުން ދިޔައެވެ. ނަމަވެސް އެހެން ދޫނިތަކުގެ ނުބައި ބަސްތަކުގެ ސަބަބުން އޭނާއަށް އެހީވާން ދަތިވިއެވެ.",
+            "voice_style": "Female Warm",
+            "image_prompt": "16:9 widescreen cinematic shot, Mother Duck, a caring adult female duck with clean white feathers, an orange beak, and orange feet, watching from behind a tree with a sad expression, a small fluffy grey duckling with an orange beak in the distance, 8k photorealistic."
+          },
+          {
+            "narration": "ރޭގަނޑު އަނދިރިވުމުން، އެ ކުޑަ ދޫނި ގަސްތަކުގެ ހިޔަލުގައި ރޮމުން އިނެވެ. އޭނާގެ ހިތުގައި އުފެދިފައިވާ ހިތާމަ ބުނެދޭންވެސް ނޭނގެއެވެ. މުޅި ދުނިޔެ އޭނާއަށްޓަކައި ހަނިވެފައިވާ ފަދައެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak, large expressive dark eyes, crying under the moonlight in a dense forest, soft moonlight highlights, emotional, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާގެ ކަރުނަތައް ފެންކޮޅަށް ވެއްޓެމުން ދިޔައެވެ. 'އަހަންނަށްވެސް ރީތި ފިޔަކޮޅެއް ލިބޭނެނަމަ! އަހަރެންވެސް އެންމެންނާ އެކު އުފަލުގައި އުޅެން ބޭނުން،' އޭނާ ދެރަވެފައި އަމިއްލައަށް ބުނެލިއެވެ.",
+            "voice_style": "Male Young",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak, large expressive dark eyes, looking at his own reflection in the pond, ripples in the water, moonlight reflections, 8k photorealistic."
+          },
+          {
+            "narration": "ފާމުގެ އެހެން ދޫނިތައް އޭނާ ދެކި މަލާމާތްކުރާ އަޑު އަދިވެސް އޭނާގެ ކަންފަތުގައި ގުގުމަމުން ދިޔައެވެ. އެމީހުންގެ ހިތްހަމަނުޖެހުމާއި ނަފްރަތު އޭނާއަށް ވިސްނުނެވެ. އޭނާއަށް އެތަނުގައި އިތުރަށް މަޑުކުރެވޭކަށް ނެތެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak, large expressive dark eyes, walking away from the farm, silhouettes of other ducks in the background, night time, moody lighting, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާގެ ހިތުގައި އަޒުމެއް ކަނޑައެޅިއެވެ. 'މިތަނުގައި އަހަންނަށް ލޯތްބެއް ނެތް. އަހަރެން މިތަނުން ދާން ޖެހޭނެ.' އޭނާ ކުޑަ ފިޔަކޮޅުތައް ތެޅުވުމަށްފަހު ފާމުން ނުކުންނަން ހިނގައިގަތެވެ.",
+            "voice_style": "Male Young",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak, large expressive dark eyes, looking determined yet sad, walking towards the edge of the farm, dark forest path ahead, 8k photorealistic."
+          },
+          {
+            "narration": "އެރޭ އޭނާ ދަތުރު ފެށިއެވެ. ފާމުގެ ހިމާޔަތުން ބޭރަށް، ބިރުވެރި އަދި ނޭނގޭ މަންޒިލަކަށް އޭނާ ދިޔައެވެ. އެކަނިވެރިކަމުގެ ބަރުދަން އޭނާގެ ކުޑަ ހިތްވަރުގަދަ ހިތަށް އިހުސާސްވަމުން ދިޔައެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak, large expressive dark eyes, walking into the misty dark woods, wide angle shot, cinematic lighting, 8k photorealistic."
+          },
+          {
+            "narration": "ރޭގަނޑުގެ ހިމޭންކަމުގެ ތެރޭގައި، އެ ކުޑަ ދޫނިކޮށް ހިތާމައިން ފުރިފައިވާ ހިތަކާއެކު ފާމުން ނުކުންނަން ނިންމިއެވެ. އޭނާއަށް އެތަނުގައި ލޯތްބެއް ނުލިބޭކަން ޔަގީންވުމުން، އެކަނިވެރި ދަތުރަކަށް ފެށިއެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, walking away from a dimly lit farm under moonlight, casting a long lonely shadow, cinematic 3D animation style, 8k photorealistic."
+          },
+          {
+            "narration": "މިސްރާބެއް ނެތި އޭނާ ދަތުރުކުރަމުން ދިޔައެވެ. ފާމުގެ ރައްކާތެރިކަން ދޫކޮށް ދިއުމަކީ އޭނާއަށް ވަރަށް ބިރުވެރި ކަމެކެވެ. ނަމަވެސް އެތަނުގައި ހުރުމަށްވުރެ މިނިވަންކަން މާ މުހިންމު ކަމަށް އޭނާއަށް ފެނުނެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the small fluffy grey duckling with an orange beak and large expressive dark eyes, walking through tall dark grass at the edge of the woods, tense atmosphere, volumetric lighting, 8k photorealistic."
+          },
+          {
+            "narration": "މަގުމަތިން އޭނާއަށް އެހެން ދޫނިތަކަކާ ބައްދަލުވިއެވެ. އޭނާގެ ހިތުގައި އުއްމީދު އުފެދުނެވެ. 'މިއީ އަހަރެންގެ އާއިލާ ބާވައޭ?' އޭނާ ހިތާހިތުން ސުވާލުކުރިއެވެ. ނަމަވެސް އެ ދޫނިތަކުގެ ނަޒަރު އޭނާއަށް ފެނުނީ ވަރަށް ފިނިކޮށެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the small fluffy grey duckling with an orange beak and large expressive dark eyes, approaching a group of other birds in a foggy meadow, tense atmosphere, detailed 3D animation, 8k photorealistic."
+          },
+          {
+            "narration": "އެ ދޫނިތައް އޭނާގެ ރީނދޫ ފިޔަކޮޅުތަކަށް ބަލައި ހެދިއެވެ. 'މިއީ ކޮންފަދަ ހުތުރު ދޫންޏެއް ހެއްޔެވެ؟ މިތަނުން ދާށެވެ!' އެ ދޫނިތައް ހަޅޭއްލަވައިގަތެވެ. އޭނާގެ ހިތް ކުދިކުދިވިއެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, close up on the small fluffy grey duckling with an orange beak and large expressive dark eyes looking sad, surrounded by other birds looking down at him with unwelcoming expressions, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާ އިތުރަށް ދަތުރުކުރަމުން ގޮސް ބޮޑު ފެންގަނޑެއްގެ ކައިރިއަށް އައެވެ. އެތަނުގައި ދެ ބޮޑެތި ގޫސްތައް ފެންގަނޑުގެ އައްސޭރީގައި ތިއްބެވެ. އޭނާގެ ހިތް އަވަސްވިއެވެ. 'މިއީ އަހަރެންގެ ސަލާމަތްތޯ؟'",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the small fluffy grey duckling with an orange beak and large expressive dark eyes standing nervously before two large geese with mixed white and grey feathers, long necks, and unwelcoming facial expressions, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާ މަޑުމަޑުން ގޫސްތަކާ ދިމާއަށް ދިޔައެވެ. 'ތިޔަ ދެ ބޭފުޅުންނަށް އެނގޭތަ އަހަރެން ފަދަ ދޫންޏެއް މިތާ އުޅޭތަ؟' އޭނާ އަހާލިއެވެ. ގޫސްތައް އޭނާގެ މޫނަށް ބަލައިލީ ވަރަށް ނުރުހުމާއެކުއެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the small fluffy grey duckling with an orange beak and large expressive dark eyes speaking to two geese with mixed white and grey feathers, orange beaks, and unwelcoming facial expressions, 8k photorealistic."
+          },
+          {
+            "narration": "ގޫސްތައް ހޭން ފެށިއެވެ. 'ތިޔަ ފަދަ ހުތުރު ދޫންޏެއް އަހަރެމެންގެ ތެރޭގައި ނުހުންނާނެ. އަވަހަށް މިތަނުން ދާށެވެ!' އެ މީހުންގެ ބަސްތަކުން އޭނާގެ ހިތަށް އިތުރު އަނިޔާއެއް ލިބުނެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the two geese with mixed white and grey feathers looking down mockingly at the small fluffy grey duckling with an orange beak, tense and gloomy environment, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާ ދެރަވެފައި އެތަނުން ދުރަށް ހިނގައިގަތެވެ. ކޮންމެ ދިމާލަކުންވެސް އޭނާއަށް ލިބެނީ ފުރައްސާރައެވެ. އޭނާގެ ފިޔަކޮޅުތައް އެހެން ދޫނިތަކާ ތަފާތުވުމަކީ އޭނާގެ ކުށެއް ނޫންކަން އޭނާއަށް ނޭނގުނެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the small fluffy grey duckling with an orange beak and large expressive dark eyes walking away from the camera, lonely path in a dark forest, cinematic 3D lighting, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާގެ ދަތުރު ކުރިއަށް ދިޔައީ ވަރަށް އުނދަގޫކޮށެވެ. ބަނޑުހައިހޫނުކަމާއި އެކަނިވެރިކަމުގެ ސަބަބުން އޭނާގެ ހިތްވަރު އެލެމުން ދިޔައެވެ. ނަމަވެސް އޭނާ ހުއްޓައެއް ނުލައެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the small fluffy grey duckling with an orange beak and large expressive dark eyes walking through a dense dark marshland, shadows stretching, high tension, cinematic 3D animation, 8k photorealistic."
+          },
+          {
+            "narration": "ފިނި މޫސުމުގެ ފުރަތަމަ ވައިރޯޅިތައް ޖެހެން ފެށިއެވެ. ފަޅިތަކާއި ގަސްތައް ދޮންވެ، ފެންގަނޑުތައް ގަނޑުވާން ފެށިއެވެ. އެކަނިވެރިކަމުގައި އުޅޭ އެ ކުޑަ ދޫނި، އޭގެ ހިތްދަތިކަމާއި ފިނިން ސަލާމަތްވާން މަސައްކަތް ކުރަމުން ދިޔައެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, standing in a barren autumn landscape with falling dead leaves, cold blue-tinted lighting, 8k photorealistic."
+          },
+          {
+            "narration": "ގަސްތަކުން ފަތްތައް ފައިބައި، ބިންމަތި ހުސްވެއްޖެއެވެ. އެ ކުޑަ ދޫނި ކާނާ ހޯދަން ވަރަށް ބޮޑަށް ހާލުޖެހުނެވެ. އޭނާގެ ހަށިގަނޑު ފިނިން ތުރުތުރުއަޅައި، އެކަނިވެރިކަމުގެ އިހުސާސްތައް ދުވަހަކަށްވުރެ ދުވަހެއް އިތުރުވަމުން ދިޔައެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, shivering in a frost-covered field, cinematic moody lighting, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާ ހިނގަމުން ގޮސް ކަނޑުގެ އައްސޭރިއަކަށް ނުކުތެވެ. އެތަނުގެ ވައި ވަރަށް ފިނިއެވެ. ދުރުން ފެންނަނީ ގަނޑުފެންތަކެވެ. އޭނާ ހިތަށް އެރިއެވެ، މި ދުނިޔޭގައި އޭނާއަށް އުފާވެރިކަމެއް ލިބޭނެ ބާވައޭ؟",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, standing on a desolate icy beach, dramatic grey sky, 8k photorealistic."
+          },
+          {
+            "narration": "އުޑުމަތިން އާދަޔާ ހިލާފު ރީތި މަންޒަރެއް އޭނާއަށް ފެނުނެވެ. ހުދުކުލައިގެ ބޮޑެތި ދޫނިތަކެއް އުދުހިފައި އަންނަނީއެވެ. އެއީ ހާދަހާ ރީތި، މާތް ސިފައެއް ހުރި ދޫނިތަކެކެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, looking up at the sky, seeing other swans: calm and majestic adult white swans with long curved necks, large white wings, 8k photorealistic."
+          },
+          {
+            "narration": "އެ ސުވާން ދޫނިތަކުގެ ފިޔަތައް ހަރަކާތްކުރާ ގޮތް ވަރަށް ހިތްގައިމެވެ. އެއީ އޭނާ ދުވަހަކުވެސް ނުދެކޭ ފަދަ ރީތި ދޫނިތަކެކެވެ. އޭނާގެ ހިތުގައި ކޮންމެވެސް އުއްމީދެއްގެ ކުލަވަރު ފާޅުވާން ފެށިއެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, Other Swans: calm and majestic adult white swans with long curved necks, large white wings, flying gracefully over a frozen lake, 8k photorealistic."
+          },
+          {
+            "narration": "އެ ދޫނިތަކުގެ ހަރަކާތްތަކުން އޭނާއަށް ހިތްހަމަޖެހުމެއް ލިބުނެވެ. އޭނާގެ ހިތް ބުންޏެވެ، މި ދުނިޔޭގައި އަހަންނަށްވެސް މީހުން ބަލައިގަންނާނެ ދުވަހެއް އަންނާނެއެވެ. އޭނާ އެ ދޫނިތަކަށް ބަލަހައްޓައިގެން ހުރީ އާ ހުވަފެންތަކަކާއެކުއެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, watching with awe at Other Swans: calm and majestic adult white swans, peaceful sunset lighting, 8k photorealistic."
+          },
+          {
+            "narration": "ފިނިގަދަވުމުން، އޭނާ ގަނޑުފެންތަކުގެ މެދުގައި ހެލިފެލިވެ އުޅުނެވެ. އެކަމަކު މިހާރު އޭނާގެ ހިތުގައި ކުރީގެ މާޔޫސްކަމެއް ނެތެވެ. އެ ރީތި ދޫނިތައް ފެނުމުން އޭނާއަށް އާ ހިތްވަރެއް ލިބުނު ފަދައެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, walking carefully on thin ice near a lake, soft golden hour glow, 8k photorealistic."
+          },
+          {
+            "narration": "ރޭގަނޑު އަނދިރިވެ، ފިނިކަން އިތުރުވިއެވެ. އެކަމަކު އޭނާގެ ހިތުގައި އުއްމީދުގެ ހުޅުކޮޅު ނިވުނަ ނުދިނެވެ. އޭނާ ވިސްނަމުން ދިޔައީ އެ ރީތި ދޫނިތަކާ ބައްދަލުވާނެ ދުވަހަކަށެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, sheltering under a bush at night, moonlight illuminating his face, 8k photorealistic."
+          },
+          {
+            "narration": "މި ފިނި މޫސުން ނިމި، ބަހާރު މޫސުން އަންނާނެކަން އޭނާއަށް އެނގެއެވެ. އެ ދުވަހުން އޭނާގެ ހަޔާތް މުޅިން ބަދަލުވާނެއެވެ. އޭނާ ފުން ނޭވާއެއްލައި، އުފާވެރި މުސްތަގުބަލަކަށް އިންތިޒާރުކުރިއެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, a small fluffy grey duckling with an orange beak and large expressive dark eyes, looking towards the horizon with hope, clear starry sky, 8k photorealistic."
+          },
+          {
+            "narration": "ދުވަސްތައް ފާއިތުވެ، ފިނި މޫސުން ނިމި ބަހާރު މޫސުން އަތުވެއްޖެއެވެ. އެ ހުތުރު ފިޔަކޮޅު މިހާރު ވަނީ ބޮޑުވެ، އޭނާގެ ހަށިގަނޑު ވަރުގަދަވެ، ފިޔަތައް ވަރަށް ބާރުގަދަވެފައެވެ. އޭނާ މިހާރު ހުރީ ވަރަށް އުފަލުންނެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, an elegant adult white swan, formerly the Ugly Duckling (Adult Swan), with pure white feathers, a long curved graceful neck, large majestic white wings, and a proud, calm demeanor, standing by a sparkling lake under bright spring sun, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާ ފެންގަނޑު ކައިރިއަށް ގޮސް، ފެނުގެ ސަތަހައަށް ބަލައިލިއެވެ. އޭނާގެ ލޮލަށް ފެނުނު މަންޒަރުން އޭނާގެ ހިތް އުފަލުން ފުރުނެވެ. އޭނާ އަކީ ކުރިން ހުރި އެ ހުތުރު ދޫނި ނޫންކަން އޭނާއަށް ޔަގީންވިއެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, reflection of the Ugly Duckling (Adult Swan) in a crystal clear lake, showing a majestic white swan with a long curved graceful neck, bright blue sky background, soft ripples in the water, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާގެ ފިޔަތައް ފެންގަނޑުގެ މަތީގައި ހުޅުވާލިއެވެ. އޭނާގެ ފިޔަތައް ވަރަށް ރީތި ހުދު ކުލައަކަށް ބަދަލުވެފައިވެއެވެ. އޭނާ މިއަދު ފެންނަނީ އެންމެ ރީތި އަދި މާތް ދޫނިތަކުގެ ތެރެއިން ދޫންޏެއްގެ ގޮތުގައެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the Ugly Duckling (Adult Swan) proudly spreading its large majestic white wings, pure white feathers glistening under the sunlight, serene lake environment, cinematic lighting, 8k photorealistic."
+          },
+          {
+            "narration": "އެވަގުތު އެތަނަށް އެހެން ސުވާން ދޫނިތަކެއް އައެވެ. އެ ދޫނިތައް އޭނާއަށް ބަލައި ހިނިތުންވެލިއެވެ. އެމީހުންގެ މޫނުމަތިން ފެންނަނީ ވަރަށް ބޮޑު ގަދަރަކާއި ލޯތްބެކެވެ. އޭނާ މިއަދު އެކަނިވެރިއެއް ނޫނެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the Ugly Duckling (Adult Swan) surrounded by Other Swans, calm and majestic adult white swans with long curved necks, large white wings, and welcoming, serene personalities, green park background, 8k photorealistic."
+          },
+          {
+            "narration": "އެހެން ދޫނިތަކުން އޭނާއަށް ގޮވިއެވެ. 'އޭ ރީތި ދޫންޏާ! އަހަރެމެންނާއެކު އައިސް މި ފެންގަނޑުގައި އުފަލުން އުޅެބަލަ!' އެ އަޑު އިވުމުން އޭނާގެ ހިތް އުފަލުން ފޮޅިގެން ދިޔައެވެ.",
+            "voice_style": "Female Warm",
+            "image_prompt": "16:9 widescreen cinematic shot, a group of Other Swans with welcoming expressions approaching the Ugly Duckling (Adult Swan), close up on the graceful necks and white feathers, soft natural lighting, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާ އެ ދޫނިތަކާ އެކު ފެންގަނޑަށް ފުންމާލައި، އުފަލުން ފަތަން ފެށިއެވެ. އޭނާގެ ހިތުގައި ކުރިން އޮތް ހުރިހާ ހިތާމައެއް މިހާރު ވަނީ ފިލައި ގޮސްފައެވެ. މިއީ އޭނާގެ ހަޔާތުގެ އެންމެ އުފާވެރި ދުވަހެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the Ugly Duckling (Adult Swan) swimming gracefully alongside Other Swans in a beautiful lake, clear blue water, sun rays reflecting on the surface, 8k photorealistic."
+          },
+          {
+            "narration": "އޭނާ ވިސްނާލިއެވެ. 'އަހަރެން ކުރިން ހީކުރީ އަހަރެންނަކީ ހުތުރު ދޫންޏެއް ކަމަށް. އެކަމަކު ހަގީގަތުގައި އަހަރެންނަކީ ރީތި ސުވާން ދޫންޏެއްކަން އެނގުނީ މިހާރު.' މިއީ އޭނާގެ ހަގީގީ ސޫރައެވެ.",
+            "voice_style": "Male Young",
+            "image_prompt": "16:9 widescreen cinematic shot, the Ugly Duckling (Adult Swan) looking at his own reflection in the calm water with a happy, confident expression, surrounding lush green nature, 8k photorealistic."
+          },
+          {
+            "narration": "ކުޑަކުދިންތަކެއް ފެންގަނޑު ކައިރިއަށް އައިސް އެ ރީތި ދޫނިތަކަށް ބަލަން ތިއްބެވެ. 'ކިހާ ރީތި ސުވާންތަކެއް!' އެކުދިން ބުންޏެވެ. އޭނާ މިހާރު އެންމެންގެ ލޯބި ހޯދައިފިއެވެ.",
+            "voice_style": "Female Dramatic",
+            "image_prompt": "16:9 widescreen cinematic shot, children observing from the shore as the Ugly Duckling (Adult Swan) and Other Swans glide gracefully on the lake, soft morning light, peaceful atmosphere, 8k photorealistic."
+          },
+          {
+            "narration": "އެންމެ ފަހުން އޭނާއަށް އެނގުނީ، ތަފާތުވުމަކީ ގޯސްކަމެއް ނޫން ކަމެވެ. ހިތްވަރާއެކު އުޅެފިނަމަ، ކޮންމެ މީހަކަށްވެސް އުފާވެރި މުސްތަގުބަލެއް ލިބޭނެއެވެ. އޭނާގެ ހަޔާތުގެ މި އުފާވެރި ދަތުރު މިހާރު ފެށުނީއެވެ.",
+            "voice_style": "Narrator",
+            "image_prompt": "16:9 widescreen cinematic shot, the Ugly Duckling (Adult Swan) flying gracefully above the lake towards the horizon with Other Swans, sunset background, golden light, triumphant and beautiful ending, 8k photorealistic."
+          }
+        ]
+      }
+    ],
     "created_at": "2026-12-12T09:02:11.271Z",
     "duration_minutes": 10
   }
